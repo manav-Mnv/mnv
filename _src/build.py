@@ -4,12 +4,13 @@
 Run from the repo root:  python3 _src/build.py
 Project facts come from the PROJECTS list in model/index.html (see NETWORK.md). Edit them here, then rebuild.
 """
-import html, math, os, random
+import hashlib, html, math, os, random
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GH = lambda r: f'https://github.com/manav-Mnv/{r}'
 EMAIL = 'mnv.sinh017@gmail.com'
 E = html.escape
+VER = lambda f: hashlib.md5(open(os.path.join(ROOT, f), 'rb').read()).hexdigest()[:8]   # cache-busting tag per asset
 
 SKILLS = {
     'agents': 'LLM agents + MCP', 'graphs': 'Graphs + Cypher', 'python': 'Python', 'web': 'Web + backend',
@@ -221,10 +222,10 @@ def shell(title, desc, body, pre, page_class=''):
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="{pre}assets/site.css">
+<link rel="stylesheet" href="{pre}assets/site.css?v={VER("assets/site.css")}">
 <script>document.documentElement.classList.add('js');setTimeout(function(){{document.documentElement.classList.add('loaded')}},5000);</script>
 <script defer src="{pre}vendor/lenis.min.js"></script>
-<script defer src="{pre}assets/site.js"></script>
+<script defer src="{pre}assets/site.js?v={VER("assets/site.js")}"></script>
 </head>
 <body>
 <div class="loader mono" aria-hidden="true"><span class="count num">000</span><span class="meta">Manav Sinh<br>Portfolio · 2026</span></div>
