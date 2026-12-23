@@ -66,7 +66,8 @@ function panelsTo(cover, { origin = cover ? 'bottom' : 'top', dur = 700 } = {}) 
 /* ---------- reveals ---------- */
 function splitText(el) {
   if (el.dataset.split === 'done') return;
-  let i = 0;
+  let i = 0, wi = 0;
+  const byWord = el.textContent.trim().length > 36;   // long lines rise word by word so they finish quickly
   const walk = node => [...node.childNodes].forEach(n => {
     if (n.nodeType === 3) {
       const frag = document.createDocumentFragment();
@@ -74,7 +75,7 @@ function splitText(el) {
         if (!part) return;
         if (/^\s+$/.test(part)) { frag.append(' '); return; }
         const w = document.createElement('span'); w.className = 'sw';
-        [...part].forEach(ch => { const c = document.createElement('span'); c.className = 'sc'; c.textContent = ch; c.style.setProperty('--i', i++); w.append(c); });
+        [...part].forEach(ch => { const c = document.createElement('span'); c.className = 'sc'; c.textContent = ch; c.style.setProperty('--i', byWord ? wi * 3 : i++); w.append(c); }); wi++;
         frag.append(w);
       });
       n.replaceWith(frag);
