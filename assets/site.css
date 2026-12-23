@@ -342,6 +342,8 @@ html.js .sk:not(.in) .bar i { width: 0; }
 .way b { grid-column: 3 / 11; font-weight: 700; font-size: clamp(30px, 4.6vw, 76px); line-height: .9; letter-spacing: -.045em; text-transform: uppercase; font-variation-settings: "wdth" 72; transition: font-variation-settings .7s var(--out); }
 .way .a { grid-column: 11 / 13; text-align: right; font-size: clamp(24px, 3vw, 44px); }
 .way:hover b { font-variation-settings: "wdth" 115; }
+.way.mail b { text-transform: none; font-size: clamp(26px, 4.2vw, 70px); overflow-wrap: anywhere; }
+.way:hover.mail b { font-variation-settings: "wdth" 90; }
 .way:hover .k { color: #fff; }
 @media (max-width: 720px) { .way { grid-template-columns: 1fr auto; row-gap: 6px; } .way .k { grid-column: 1 / -1; } .way b { grid-column: 1; } .way .a { grid-column: 2; } }
 .contact .bot { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 40px; color: var(--mute-ink); }

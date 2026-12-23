@@ -8,6 +8,7 @@ import html, math, os, random
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GH = lambda r: f'https://github.com/manav-Mnv/{r}'
+EMAIL = 'mnv.sinh017@gmail.com'
 E = html.escape
 
 SKILLS = {
@@ -254,7 +255,7 @@ def footer(pre):
   <div class="ask"><span class="label">Got something worth building?</span><span class="label">Open to internships, research and hackathon teams</span></div>
   <a class="big-link" href="{pre}contact.html" data-cursor="Say hi" style="grid-column:1/-1">Let's talk<span class="red">→</span></a>
   <div class="cols mono">
-    <div><span class="label">Elsewhere</span><a href="https://in.linkedin.com/in/mnvdev" target="_blank" rel="noopener">LinkedIn ↗</a><a href="https://github.com/manav-Mnv" target="_blank" rel="noopener">GitHub ↗</a></div>
+    <div><span class="label">Elsewhere</span><a href="mailto:{EMAIL}" style="text-transform:none">{EMAIL}</a><a href="https://in.linkedin.com/in/mnvdev" target="_blank" rel="noopener">LinkedIn ↗</a><a href="https://github.com/manav-Mnv" target="_blank" rel="noopener">GitHub ↗</a></div>
     <div><span class="label">Explore</span><a href="{pre}work/index.html">All work</a><a href="{pre}model/" data-hard="1">mnv.model, the lab ↗</a><a href="{pre}forward/" data-hard="1">Forward Pass ↗</a></div>
     <div><span class="label">Based in</span><span>Vadodara, India</span><span>22.31° N, 73.18° E</span></div>
     <div><span class="label">Local time</span><span><span class="num" data-clock>--:--</span> IST</span><span>© 2026 Manav Sinh</span></div>
@@ -442,9 +443,9 @@ def about():
 # ------------------------------------------------------------------ contact
 def contact():
     pre = ''
-    ways = [('LinkedIn', 'Message me', 'https://in.linkedin.com/in/mnvdev'), ('GitHub', '38 public repos', 'https://github.com/manav-Mnv'),
+    ways = [('Email', EMAIL, 'mailto:' + EMAIL), ('LinkedIn', 'Message me', 'https://in.linkedin.com/in/mnvdev'), ('GitHub', '38 public repos', 'https://github.com/manav-Mnv'),
             ('The lab', 'mnv.model', 'model/'), ('Experiment', 'Forward Pass', 'forward/')]
-    rows = ''.join(f'''<a class="way fade" style="--d:{i * .07:.2f}s" href="{u}"{' target="_blank" rel="noopener"' if u.startswith('http') else ' data-hard="1"'} data-cursor="Go">
+    rows = ''.join(f'''<a class="way fade{' mail' if u.startswith('mailto') else ''}" style="--d:{i * .07:.2f}s" href="{u}"{' target="_blank" rel="noopener"' if u.startswith('http') else '' if u.startswith('mailto') else ' data-hard="1"'} data-cursor="Go">
   <span class="k mono">{E(k)}</span><b>{E(v)}</b><span class="a arr">↗</span></a>''' for i, (k, v, u) in enumerate(ways))
     body = f'''
 <section class="contact dark wrap" data-intro>
