@@ -251,7 +251,7 @@ def nav_html(pre):
 </div></header>'''
 
 def footer(pre):
-    return f'''<footer class="foot dark wrap"><div class="grid">
+    return f'''<footer class="foot dark wrap" data-tone="#ebecee"><div class="grid">
   <div class="ask"><span class="label">Got something worth building?</span><span class="label">Open to internships, research and hackathon teams</span></div>
   <a class="big-link" href="{pre}contact.html" data-cursor="Say hi" style="grid-column:1/-1">Let's talk<span class="red">→</span></a>
   <div class="cols mono">
@@ -369,7 +369,7 @@ def case(p, nxt):
     ch_html += f'''<section class="chapter wrap"><div class="grid"><div class="k"><span class="label">{len(chapters) + 1:02d}</span><b>Stack</b></div><div class="v"><div class="stack-list">{stack}</div></div></div></section>'''
     body = f'''
 <div style="--pc:{p["pc"]};--pf:{p["pf"]};--acc:{p["pc"]}">
-<section class="case-hero wrap" data-intro>
+<section class="case-hero wrap" data-intro data-tone="{p['pf']}">
   <div class="grid">
     <div class="crumb mono"><a href="index.html">Work</a><span>/</span><span>{PROJECTS.index(p) + 1:02d}</span></div>
     <h1 class="split">{E(p["n"])}</h1>
@@ -382,9 +382,9 @@ def case(p, nxt):
     </div>
   </div>
 </section>
-<div class="case-art">{poster(p, label=False, cls="wide")}</div>
+<div class="case-art" data-tone="{p['pf']}">{poster(p, label=False, cls="wide")}</div>
 {ch_html}
-<a class="next wrap" href="{nxt["id"]}.html" style="--nc:{nxt["pc"]};--nf:{nxt["pf"]}" data-cursor="Next">
+<a class="next wrap" href="{nxt["id"]}.html" style="--nc:{nxt["pc"]};--nf:{nxt["pf"]}" data-tone="{nxt['pf']}" data-cursor="Next">
   <span class="top mono"><span>Next case study</span><span>{CASES.index(nxt) + 1:02d} / {len(CASES):02d}</span></span><b>{E(nxt["n"])}</b></a>
 </div>
 {footer(pre)}'''
@@ -448,7 +448,7 @@ def contact():
     rows = ''.join(f'''<a class="way fade{' mail' if u.startswith('mailto') else ''}" style="--d:{i * .07:.2f}s" href="{u}"{' target="_blank" rel="noopener"' if u.startswith('http') else '' if u.startswith('mailto') else ' data-hard="1"'} data-cursor="Go">
   <span class="k mono">{E(k)}</span><b>{E(v)}</b><span class="a arr">↗</span></a>''' for i, (k, v, u) in enumerate(ways))
     body = f'''
-<section class="contact dark wrap" data-intro>
+<section class="contact dark wrap" data-intro data-tone="#ebecee">
   <div>
     <span class="label fade">Contact</span>
     <h1 class="split" style="margin-top:22px">Got something <span class="red">worth</span> building?</h1>

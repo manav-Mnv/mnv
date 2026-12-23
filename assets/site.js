@@ -251,6 +251,9 @@ function initPage(first) {
   $$('.nav a.l', app).forEach(a => { const k = a.dataset.k; a.classList.toggle('on', (k === 'work' && /\/work\//.test(here)) || (k !== 'work' && here.endsWith(k + '.html'))); });
   kineticName(s, app); graph(s, app); followPreview(s, app); statement(s, app); workIndex(s, app);
   $$('a[href^="#"]', app).forEach(a => s.on(a, 'click', e => { const t = $(a.getAttribute('href')); if (!t) return; e.preventDefault(); lenis ? lenis.scrollTo(t, { duration: 1.4 }) : t.scrollIntoView({ behavior: 'smooth' }); }));
+  // nav text takes the colour of whatever section sits under it
+  const nav = $('.nav', app), tones = $$('[data-tone]', app);
+  if (nav) s.tick(() => { let t = ''; for (const el of tones) { const r = el.getBoundingClientRect(); if (r.top <= 34 && r.bottom > 34) t = el.dataset.tone; } if (nav.dataset.t !== t) { nav.dataset.t = t; nav.style.setProperty('--tone', t || 'var(--ink)'); } });
   if (!first) playIntro(app);
 }
 
