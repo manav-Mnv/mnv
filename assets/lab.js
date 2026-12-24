@@ -96,7 +96,7 @@ async function fullAnswer(text) {
       html += `<span class="ot ${v > .8 ? 'hi' : v > .5 ? 'mid' : 'lo'}">${esc(tok)}</span>`; p.innerHTML = html + '<span class="caret"></span>';
       if (alts.length) showNext(alts, tok); drawConf(); thread.scrollTop = thread.scrollHeight;
     });
-  } catch (e) { raw += ' [generation stopped]'; }
+  } catch (e) { raw += brain.llm.state === 'error' ? ' [the model stopped on this device, so I switched back to the core model]' : ' [stopped]'; if (brain.llm.state === 'error') setFull(false); }
   p.innerHTML = md(raw.trim());
   brain.remember(text, raw.trim());
   return { text: raw, projects: brain.core.findProjects(raw + ' ' + text) };

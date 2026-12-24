@@ -211,47 +211,76 @@ function Core(kb, pre) {
 
 /* ------------------------------------------------ the full brain: a real small language model in the browser */
 const MODEL = 'onnx-community/Qwen2.5-0.5B-Instruct', LIB = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+// The model runs in a module worker, so heavy work never blocks the page, and a failure stays contained.
+const WORKER = `
+const MODEL = ${JSON.stringify(MODEL)}, LIB = ${JSON.stringify(LIB)};
+let T, tok, model, halt;
+const post = m => self.postMessage(m);
+self.onmessage = async ({ data: m }) => {
+  if (m.type === 'load') {
+    try {
+      T = await import(LIB);
+      let device = 'wasm', dtype = 'q8';
+      try { const a = self.navigator.gpu && await self.navigator.gpu.requestAdapter(); if (a && a.features.has('shader-f16')) { device = 'webgpu'; dtype = 'q4f16'; } } catch (e) {}
+      const files = {};
+      const prog = e => { if (e.status === 'progress' && e.file && e.total) { files[e.file] = [e.loaded, e.total]; let l = 0, t = 0; for (const k in files) { l += files[k][0]; t += files[k][1]; } post({ type: 'progress', l, t }); } };
+      tok = await T.AutoTokenizer.from_pretrained(MODEL, { progress_callback: prog });
+      model = await T.AutoModelForCausalLM.from_pretrained(MODEL, { dtype, device, progress_callback: prog });
+      post({ type: 'ready', device });
+    } catch (e) { post({ type: 'error', msg: String(e && e.message || e) }); }
+  }
+  if (m.type === 'stop' && halt) halt.interrupt();
+  if (m.type === 'gen') {
+    try {
+      const inputs = tok.apply_chat_template(m.messages, { add_generation_prompt: true, return_dict: true });
+      let last = null;
+      class Probe extends T.LogitsProcessor {
+        _call(ids, logits) {
+          try {
+            const d = logits[0].data, top = []; let mx = -Infinity, z = 0;
+            for (let i = 0; i < d.length; i++) if (d[i] > mx) mx = d[i];
+            for (let i = 0; i < d.length; i++) { const v = d[i]; z += Math.exp(v - mx); if (top.length < 5 || v > top[4].v) { top.push({ i, v }); top.sort((a, b) => b.v - a.v); if (top.length > 5) top.pop(); } }
+            last = top.map(o => ({ id: o.i, p: Math.exp(o.v - mx) / z }));
+          } catch (e) { last = null; }
+          return logits;
+        }
+      }
+      const lp = new T.LogitsProcessorList(); lp.push(new Probe());
+      halt = new T.InterruptableStoppingCriteria();
+      const streamer = new T.TextStreamer(tok, { skip_prompt: true, skip_special_tokens: true, callback_function: () => {},
+        token_callback_function: t => { const id = Number(t[0]), cur = last || [];
+          post({ type: 'tok', text: tok.decode([id], { skip_special_tokens: true }), p: (cur.find(a => a.id === id) || {}).p ?? null,
+                 alts: cur.map(a => ({ t: tok.decode([a.id], { skip_special_tokens: true }), p: a.p })) }); } });
+      await model.generate({ ...inputs, max_new_tokens: 200, do_sample: false, streamer, logits_processor: lp, stopping_criteria: halt });
+      post({ type: 'done' });
+    } catch (e) { post({ type: 'done', error: String(e && e.message || e) }); }
+  }
+};`;
 const LLM = {
-  state: 'off', device: '', size: 0,
+  state: 'off', device: '',
   load(onProgress) {
     if (this.p) return this.p;
     this.state = 'loading';
-    this.p = (async () => {
-      const T = await import(LIB);
-      let device = 'wasm', dtype = 'q8';
-      try { if (navigator.gpu && await navigator.gpu.requestAdapter()) { device = 'webgpu'; dtype = 'q4f16'; } } catch (e) {}
-      const files = {};
-      const prog = e => { if (e.status === 'progress' && e.file && e.total) { files[e.file] = [e.loaded, e.total]; let l = 0, t = 0; for (const [a, b] of Object.values(files)) { l += a; t += b; } onProgress && onProgress(l, t); } };
-      this.tok = await T.AutoTokenizer.from_pretrained(MODEL, { progress_callback: prog });
-      this.model = await T.AutoModelForCausalLM.from_pretrained(MODEL, { dtype, device, progress_callback: prog });
-      this.T = T; this.device = device; this.state = 'ready';
-    })().catch(e => { this.state = 'error'; this.p = null; throw e; });
+    this.p = new Promise((res, rej) => {
+      let w;
+      try { w = new Worker(URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' })), { type: 'module' }); } catch (e) { rej(e); return; }
+      this.w = w;
+      const fail = e => { this.state = 'error'; this.p = null; if (this.onTok) { const f = this.onDone; this.onTok = null; f && f(); } try { w.terminate(); } catch (x) {} rej(e); };
+      w.onerror = e => fail(new Error(e.message || 'worker error'));
+      w.onmessage = ({ data: m }) => {
+        if (m.type === 'progress') onProgress && onProgress(m.l, m.t);
+        else if (m.type === 'ready') { this.state = 'ready'; this.device = m.device; res(); }
+        else if (m.type === 'error') fail(new Error(m.msg));
+        else if (m.type === 'tok') this.onTok && this.onTok(m.text, m.p, m.alts);
+        else if (m.type === 'done') { const f = this.onDone; this.onTok = this.onDone = null; f && f(m.error); }
+      };
+      w.postMessage({ type: 'load' });
+    });
     return this.p;
   },
-  stop() { if (this.halt) this.halt.interrupt(); },
-  async generate(messages, onToken) {
-    const T = this.T, tok = this.tok;
-    const inputs = tok.apply_chat_template(messages, { add_generation_prompt: true, return_dict: true });
-    let last = null;
-    class Probe extends T.LogitsProcessor {
-      _call(ids, logits) {
-        try {
-          const d = logits[0].data, top = [];
-          let mx = -Infinity; for (let i = 0; i < d.length; i++) if (d[i] > mx) mx = d[i];
-          let z = 0; for (let i = 0; i < d.length; i++) z += Math.exp(d[i] - mx);
-          for (let i = 0; i < d.length; i++) { const v = d[i]; if (top.length < 5 || v > top[4].v) { top.push({ i, v }); top.sort((a, b) => b.v - a.v); if (top.length > 5) top.pop(); } }
-          last = top.map(o => ({ id: o.i, p: Math.exp(o.v - mx) / z }));
-        } catch (e) { last = null; }
-        return logits;
-      }
-    }
-    const lp = new T.LogitsProcessorList(); lp.push(new Probe());
-    this.halt = new T.InterruptableStoppingCriteria();
-    const streamer = new T.TextStreamer(tok, { skip_prompt: true, skip_special_tokens: true, callback_function: () => {},
-      token_callback_function: t => { const id = Number(t[0]); const text = tok.decode([id], { skip_special_tokens: true });
-        const alts = (last || []).map(a => ({ t: tok.decode([a.id], { skip_special_tokens: true }), p: a.p }));
-        const p = (last || []).find(a => a.id === id); onToken(text, p ? p.p : null, alts); } });
-    await this.model.generate({ ...inputs, max_new_tokens: 200, do_sample: false, streamer, logits_processor: lp, stopping_criteria: this.halt });
+  stop() { this.w && this.w.postMessage({ type: 'stop' }); },
+  generate(messages, onToken) {
+    return new Promise((res, rej) => { this.onTok = onToken; this.onDone = err => err ? rej(new Error(err)) : res(); this.w.postMessage({ type: 'gen', messages }); });
   },
 };
 
