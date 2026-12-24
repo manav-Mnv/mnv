@@ -249,8 +249,10 @@ function initPage(first) {
   const app = $('#app'), s = page;
   clocks(); reveals(s, app); magnets(s, app);
   const here = location.pathname;
-  $$('.nav a.l', app).forEach(a => { const k = a.dataset.k; a.classList.toggle('on', (k === 'work' && /\/work\//.test(here)) || (k !== 'work' && here.endsWith(k + '.html'))); });
+  $$('.nav a.l', app).forEach(a => { const k = a.dataset.k; a.classList.toggle('on', (k === 'work' && /\/work\//.test(here)) || (k === 'lab' && /\/model\//.test(here)) || (k !== 'work' && k !== 'lab' && here.endsWith(k + '.html'))); });
   kineticName(s, app); graph(s, app); followPreview(s, app); statement(s, app); workIndex(s, app);
+  const labHost = $('[data-lab]', app);          // the Lab's code loads only when the Lab is open
+  if (labHost) loadLab(labHost.dataset.labSrc).then(() => { if (page === s && window.mnvLab) window.mnvLab(s, app); });
   $$('a[href^="#"]', app).forEach(a => s.on(a, 'click', e => { const t = $(a.getAttribute('href')); if (!t) return; e.preventDefault(); lenis ? lenis.scrollTo(t, { duration: 1.4 }) : t.scrollIntoView({ behavior: 'smooth' }); }));
   // nav text takes the colour of whatever section sits under it
   const nav = $('.nav', app), tones = $$('[data-tone]', app);
@@ -258,9 +260,14 @@ function initPage(first) {
   if (!first) playIntro(app);
 }
 
+let labLoad = null;
+function loadLab(src) {
+  if (!labLoad) labLoad = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = new URL(src, location.href).href; sc.onload = res; sc.onerror = rej; document.head.append(sc); });
+  return labLoad;
+}
 let busy = false, shown = location.href, pending = null;
 const isInternal = a => a && a.href && a.origin === location.origin && !a.target && !a.hasAttribute('download') && !a.dataset.hard
-  && !(a.pathname === location.pathname && a.hash) && !/\/(model|forward)\//.test(a.pathname) && /\/(?:index\.html)?$|\.html$/.test(a.pathname);
+  && !(a.pathname === location.pathname && a.hash) && /\/(?:index\.html)?$|\.html$/.test(a.pathname);
 async function go(url, push = true) {
   if (busy) { pending = { url, push }; return; } busy = true;
   try {
@@ -283,11 +290,7 @@ async function go(url, push = true) {
 if (!RM) {
   document.addEventListener('click', e => {
     const a = e.target.closest('a'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
-    if (!isInternal(a)) {
-      // the lab and Forward Pass are separate apps: close the columns, then load them normally (their own panels lift on arrival)
-      if (a.origin === location.origin && /\/(model|forward)\//.test(a.pathname) && !a.target) { e.preventDefault(); panelsTo(true).then(() => { location.href = a.href; }); }
-      return;
-    }
+    if (!isInternal(a)) return;
     e.preventDefault(); if (a.href !== location.href) go(a.href);
   });
   addEventListener('popstate', () => go(location.href, false));

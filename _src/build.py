@@ -247,7 +247,7 @@ def nav_html(pre):
         return f'<li class="{extra}"><a class="l mono" data-k="{key}" href="{href}"><span>{text}</span><span>{text}</span></a></li>'
     return f'''<header class="nav"><div class="grid wrap">
   <a class="logo" href="{pre}index.html" aria-label="mnv home">mnv<i>.</i></a>
-  <ul>{l(pre + "work/index.html", "Work", "work")}{l(pre + "about.html", "About", "about")}{l(pre + "contact.html", "Contact", "contact")}{l(pre + "model/", "Lab ↗", "lab", "x")}</ul>
+  <ul>{l(pre + "work/index.html", "Work", "work")}{l(pre + "about.html", "About", "about")}{l(pre + "contact.html", "Contact", "contact")}{l(pre + "model/index.html", "Lab", "lab", "x")}</ul>
   <span class="clock mono">Vadodara <span class="num" data-clock>--:--</span> IST</span>
 </div></header>'''
 
@@ -257,7 +257,7 @@ def footer(pre):
   <a class="big-link" href="{pre}contact.html" data-cursor="Say hi" style="grid-column:1/-1">Let's talk<span class="red">→</span></a>
   <div class="cols mono">
     <div><span class="label">Elsewhere</span><a href="mailto:{EMAIL}" style="text-transform:none">{EMAIL}</a><a href="https://in.linkedin.com/in/mnvdev" target="_blank" rel="noopener">LinkedIn ↗</a><a href="https://github.com/manav-Mnv" target="_blank" rel="noopener">GitHub ↗</a></div>
-    <div><span class="label">Explore</span><a href="{pre}work/index.html">All work</a><a href="{pre}model/" data-hard="1">mnv.model, the lab ↗</a><a href="{pre}forward/" data-hard="1">Forward Pass ↗</a></div>
+    <div><span class="label">Explore</span><a href="{pre}work/index.html">All work</a><a href="{pre}about.html">About</a><a href="{pre}model/index.html">mnv.model, the lab</a></div>
     <div><span class="label">Based in</span><span>Vadodara, India</span><span>22.31° N, 73.18° E</span></div>
     <div><span class="label">Local time</span><span><span class="num" data-clock>--:--</span> IST</span><span>© 2026 Manav Sinh</span></div>
   </div>
@@ -445,8 +445,8 @@ def about():
 def contact():
     pre = ''
     ways = [('Email', EMAIL, 'mailto:' + EMAIL), ('LinkedIn', 'Message me', 'https://in.linkedin.com/in/mnvdev'), ('GitHub', '38 public repos', 'https://github.com/manav-Mnv'),
-            ('The lab', 'mnv.model', 'model/'), ('Experiment', 'Forward Pass', 'forward/')]
-    rows = ''.join(f'''<a class="way fade{' mail' if u.startswith('mailto') else ''}" style="--d:{i * .07:.2f}s" href="{u}"{' target="_blank" rel="noopener"' if u.startswith('http') else '' if u.startswith('mailto') else ' data-hard="1"'} data-cursor="Go">
+            ('The lab', 'mnv.model', 'model/index.html')]
+    rows = ''.join(f'''<a class="way fade{' mail' if u.startswith('mailto') else ''}" style="--d:{i * .07:.2f}s" href="{u}"{' target="_blank" rel="noopener"' if u.startswith('http') else ''} data-cursor="Go">
   <span class="k mono">{E(k)}</span><b>{E(v)}</b><span class="a arr">↗</span></a>''' for i, (k, v, u) in enumerate(ways))
     body = f'''
 <section class="contact dark wrap" data-intro data-tone="#ebecee">
@@ -459,6 +459,119 @@ def contact():
 </section>'''
     write('contact.html', shell('Contact · mnv', 'Get in touch with Manav Sinh for internships, research and hackathon teams.', body, pre, 'p-contact dark'))
 
+
+# ------------------------------------------------------------------ the lab: a small language model trained on Manav
+def embed3d():
+    """Place projects in 3D: one-hot themes and skills, centred, projected onto the top three principal components."""
+    import numpy as np
+    keys = list(THEMES) + list(SKILLS)
+    X = np.array([[1.0 if k in p['th'] else 0.0 for k in THEMES] + [.7 if k in p['sk'] else 0.0 for k in SKILLS] for p in PROJECTS])
+    X = X - X.mean(0)
+    U, S, Vt = np.linalg.svd(X, full_matrices=False)
+    Y = X @ Vt[:3].T
+    Y = Y / np.abs(Y).max(0)
+    R = random.Random(7)
+    return [[round(float(v) + R.uniform(-.16, .16), 3) for v in row] for row in Y]   # jitter so projects with the same tags don't sit on top of each other
+
+def lab():
+    import json
+    pre = '../'
+    pts = embed3d()
+    data = {p['id']: dict(n=p['n'], tag=p['tag'], what=p['what'], pc=p['pc'],
+                          href=(f'{pre}work/{p["id"]}.html' if p.get('case') else p['links'][0][1]), case=bool(p.get('case')), xyz=pts[i])
+            for i, p in enumerate(PROJECTS)}
+    card = [
+        ('Model', 'mnv.model · v7'), ('Architecture', '1 human · 8 skills → 6 themes → 15 projects'),
+        ('Training data', 'B.Tech CSE (AI/ML) at Parul University, the Swift Coding Club, hackathons, 38 public GitHub repos'),
+        ('Evaluated at', 'Graph Hacks 2026 (Hound) · WWDC26 Swift Student Challenge (Fragments) · IndeHub Hackathon 2026 (The Room)'),
+        ('Intended use', 'Internships, research collaborations, hackathon teams'),
+        ('Strengths', 'Agents that explain themselves, graph queries, SwiftUI, shipping under a deadline'),
+        ('Known biases', 'Overfits on Swift. Prefers projects with memory in them.'),
+        ('Context window', 'Vadodara, India · IST (UTC+05:30)'),
+        ('Contact', EMAIL),
+    ]
+    card_rows = ''.join(f'<div class="mc-row fade"><span class="label">{E(k)}</span><span>{E(v)}</span></div>' for k, v in card)
+    body = f'''
+<section class="lab-hero wrap" data-intro>
+  <div class="grid">
+    <span class="label fade" style="grid-column:1/-1">(Lab) mnv.model · v7</span>
+    <h1 class="lh split">A small language model, trained on Manav</h1>
+    <div class="spec mono fade" style="--d:.3s">
+      <div><span class="label">Parameters</span><span class="num">15 projects · 8 skills · 6 themes</span></div>
+      <div><span class="label">Objective</span><span>Predict what Manav builds next</span></div>
+      <div><span class="label">Hardware</span><span>One laptop, lots of chai</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="lab-sec wrap" id="predict" data-lab="{E(json.dumps(data))}" data-lab-src="{pre}assets/lab.js?v={VER("assets/lab.js")}">
+  <div class="lab-head grid"><span class="label">(01) Predict</span><p class="lab-note">The model writes one token at a time. Each step it scores every next token, and temperature decides how adventurous the pick is. Hover any word to see what else it considered.</p></div>
+  <div class="grid predict">
+    <div class="gen-wrap">
+      <p class="gen" id="gen" aria-live="polite"></p>
+      <div class="gen-ctl mono">
+        <button class="gbtn on" id="gStep" type="button">Next token ↵</button>
+        <button class="gbtn" id="gAuto" type="button">Auto</button>
+        <button class="gbtn" id="gReset" type="button">Reset</button>
+        <label class="temp"><span>Temperature</span><input id="gTemp" type="range" min="0.2" max="2" step="0.05" value="0.8"><b class="num" id="gTv">0.80</b></label>
+      </div>
+    </div>
+    <div class="dist">
+      <div class="dist-h mono"><span class="label">Next-token probabilities</span><span class="label num" id="gEnt">H = 0.00 bits</span></div>
+      <div id="dist"></div>
+    </div>
+  </div>
+</section>
+
+<section class="lab-sec wrap" id="branches">
+  <div class="lab-head grid"><span class="label">(02) Branches</span><p class="lab-note">Every sentence the model can write, as one graph. Line weight is probability. The red path is the sentence above. Each ending lands on a real project.</p></div>
+  <div class="tree-wrap"><svg id="tree" role="img" aria-label="A tree of possible sentences about what Manav builds, each ending in a project"></svg></div>
+</section>
+
+<section class="lab-sec wrap" id="space">
+  <div class="lab-head grid"><span class="label">(03) Embedding space</span><p class="lab-note">Each project is embedded by its themes and skills, then reduced to three dimensions. Close points share more. Drag to rotate, hover to inspect, click to open.</p></div>
+  <div class="space">
+    <canvas id="cloud" aria-label="A rotating 3D point cloud of Manav's 15 projects"></canvas>
+    <div class="space-card mono" id="sCard" hidden><b></b><span class="t"></span><p></p><span class="nn"></span></div>
+    <span class="space-hint mono label">Drag to rotate · PC1 / PC2 / PC3</span>
+  </div>
+</section>
+
+<section class="lab-sec wrap" id="train">
+  <div class="lab-head grid"><span class="label">(04) Training run</span><p class="lab-note">The path so far, plotted as a loss curve. Every checkpoint taught the model something.</p></div>
+  <div class="train"><svg id="loss" aria-hidden="true"></svg></div>
+  <ol class="ckpts" id="ckpts">
+    <li><span class="mono">ckpt 01</span><b>Parul University</b><span>B.Tech CSE, AI/ML track</span></li>
+    <li><span class="mono">ckpt 02</span><b>Swift Coding Club</b><span>Helping run it, plus the Apple Lab</span></li>
+    <li><span class="mono">ckpt 03</span><b>GDG Baroda</b><span>Monthly meetups, SwiftDidLoad</span></li>
+    <li><span class="mono">ckpt 04</span><b>WWDC26</b><span>Fragments, Swift Student Challenge</span></li>
+    <li><span class="mono">ckpt 05</span><b>Graph Hacks 2026</b><span>Hound, with Team Musketeer</span></li>
+    <li><span class="mono">ckpt 06</span><b>IndeHub 2026</b><span>The Room</span></li>
+    <li><span class="mono">next</span><b>GSoC + research</b><span>Still training</span></li>
+  </ol>
+</section>
+
+<section class="lab-sec wrap" id="card">
+  <div class="lab-head grid"><span class="label">(05) Model card</span><p class="lab-note">What this model is for, what it was trained on, and where it falls short.</p></div>
+  <div class="mcard">{card_rows}</div>
+</section>
+
+<section class="lab-sec wrap" id="infer">
+  <div class="lab-head grid"><span class="label">(06) Inference</span><p class="lab-note">Ask it something. Answers stream token by token, shaded by confidence. It's a lookup table pretending to be an LLM, and it knows it.</p></div>
+  <div class="infer">
+    <form id="ask" class="ask" autocomplete="off"><label class="sr" for="q">Ask mnv.model</label><input id="q" placeholder="Ask about Hound, LUME, skills, what's next…"><button class="btn" type="submit">Generate <span class="arr">↗</span></button></form>
+    <div class="ask-row"><div class="chips">
+      <button class="chip mono" type="button" data-q="What is Hound?">What is Hound?</button><button class="chip mono" type="button" data-q="What is LUME?">What is LUME?</button>
+      <button class="chip mono" type="button" data-q="What are you up to right now?">Right now?</button><button class="chip mono" type="button" data-q="What's your stack?">Stack?</button>
+      <button class="chip mono" type="button" data-q="Can we collaborate?">Collaborate?</button></div>
+      <div class="views mono" role="group" aria-label="Language"><button type="button" data-lang="en" class="on">English</button><button type="button" data-lang="hi">Hinglish</button></div></div>
+    <p class="out" id="out" aria-live="polite"></p>
+    <span class="label mono num" id="outStat">tokens 0 · mean p 0.00</span>
+  </div>
+</section>
+{footer(pre)}'''
+    write('model/index.html', shell('mnv.model · Lab', 'A small language model trained on Manav: predict what he builds, explore his projects in embedding space, and read the model card.', body, pre, 'p-lab'))
+
 if __name__ == '__main__':
-    home(); work_index(); about(); contact()
+    home(); work_index(); about(); contact(); lab()
     for i, p in enumerate(CASES): case(p, CASES[(i + 1) % len(CASES)])
