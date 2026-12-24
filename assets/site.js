@@ -283,7 +283,11 @@ async function go(url, push = true) {
 if (!RM) {
   document.addEventListener('click', e => {
     const a = e.target.closest('a'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
-    if (!isInternal(a)) return;
+    if (!isInternal(a)) {
+      // the lab and Forward Pass are separate apps: close the columns, then load them normally (their own panels lift on arrival)
+      if (a.origin === location.origin && /\/(model|forward)\//.test(a.pathname) && !a.target) { e.preventDefault(); panelsTo(true).then(() => { location.href = a.href; }); }
+      return;
+    }
     e.preventDefault(); if (a.href !== location.href) go(a.href);
   });
   addEventListener('popstate', () => go(location.href, false));

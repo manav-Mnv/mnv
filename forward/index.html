@@ -1,42 +1,59 @@
-<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Manav Sinh · mnv</title>
-<meta property="og:title" content="Manav Sinh · mnv">
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+/* ---------- Swiss layer (main-site system) ---------- */
+h2{font-weight:800;text-transform:uppercase;letter-spacing:-.045em;line-height:.9;font-variation-settings:"wdth" 68;transition:font-variation-settings .8s cubic-bezier(.16,1,.3,1)}
+h2:hover{font-variation-settings:"wdth" 96}
+h2 em{color:var(--ember)}
+.mono{letter-spacing:.04em}
+.hi{transform:none;font-weight:600;letter-spacing:-.02em}
+.card,.card .stage,.hud{border-radius:2px}
+.chip{border-radius:999px}
+.logo{font-weight:800;font-size:22px;letter-spacing:-.05em;font-variation-settings:"wdth" 100}
+.logo i{font-style:normal;color:var(--ember)}
+.nav .x-links{color:var(--paper)}
+.x-foot{z-index:5}
+@media (max-width:760px){.nav .x-links{display:none}}
+</style></head><body>
+<title>Forward Pass · mnv</title>
+<meta property="og:title" content="Forward Pass · mnv">
 <meta property="og:description" content="Scroll to run a forward pass through my work.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Manav Sinh (mnv): AI/ML student, Swift developer, and builder of AI agents that show their work.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Recursive:slnt,wght,CASL,CRSV,MONO@-15..0,300..1000,0..1,0..1,0..1&family=Nothing+You+Could+Do&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500;600&family=Nothing+You+Could+Do&display=swap">
+<link rel="stylesheet" href="../assets/chrome.css?v=28409090">
+<script>document.documentElement.classList.add('x-enter');</script>
+<script defer src="../assets/chrome.js?v=28409090"></script>
 <style>
 /* Layout: one fixed WebGL tunnel behind; the page scrolls through it as a forward pass, one section per network layer. */
 :root{
-  --ink:#060B18;
-  --ink-2:#0D1530;
-  --paper:#E8EEF9;
-  --mute:#8C99B8;
-  --ice:#9FCBFF;
-  --ember:#FFB15E;
-  --line:rgba(159,203,255,.16);
-  --glass:rgba(10,17,38,.55);
-  --f-display:"Recursive", ui-sans-serif, system-ui, sans-serif;
-  --f-mono:"Recursive", ui-monospace, "SF Mono", Menlo, monospace;
-  --f-hand:"Nothing You Could Do", "Segoe Print", cursive;
+  --ink:#111214;
+  --ink-2:#1b1c20;
+  --paper:#ebecee;
+  --mute:#9a9da6;
+  --ice:#c9cbd1;
+  --ember:#ff3d17;
+  --line:rgba(235,236,238,.14);
+  --glass:rgba(17,18,20,.62);
+  --f-display:"Archivo", "Helvetica Neue", Arial, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --f-hand:"Archivo", "Helvetica Neue", Arial, sans-serif;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
 html{background:var(--ink)}
-body{background:var(--ink);color:var(--paper);font-family:var(--f-display);font-variation-settings:"CASL" 0,"MONO" 0;font-size:16px;line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body{background:var(--ink);color:var(--paper);font-family:var(--f-display);font-variation-settings:"wdth" 100;font-size:16px;line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased}
 @media (pointer:fine){body.has-cursor, body.has-cursor a, body.has-cursor button{cursor:none}}
 a{color:inherit}
 ::selection{background:var(--ember);color:var(--ink)}
 :focus-visible{outline:2px solid var(--ember);outline-offset:4px;border-radius:6px}
 
-.mono{font-family:var(--f-mono);font-variation-settings:"MONO" 1,"CASL" 0;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.mono{font-family:var(--f-mono);font-variation-settings:"wdth" 100;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
 .mono b{color:var(--ice);font-weight:500}
 
 /* canvas + fallback */
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
-.vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(120% 90% at 50% 50%,transparent 45%,rgba(3,6,14,.75) 100%)}
+.vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(120% 90% at 50% 50%,transparent 45%,rgba(6,6,8,.75) 100%)}
 .no-gl #gl{display:none}
 .no-gl body{background:radial-gradient(80% 60% at 70% 30%,var(--ink-2),var(--ink))}
 
@@ -44,7 +61,7 @@ a{color:inherit}
 .loader{position:fixed;inset:0;z-index:50;background:var(--ink);display:grid;place-items:center;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .loader-in{width:min(420px,100%);display:grid;gap:14px}
 .loader-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-.loader-num{font-family:var(--f-mono);font-variation-settings:"MONO" 1;font-size:clamp(3rem,12vw,5.5rem);font-weight:300;line-height:1;color:var(--paper);font-variant-numeric:tabular-nums}
+.loader-num{font-family:var(--f-mono);font-variation-settings:"wdth" 100;font-size:clamp(3rem,12vw,5.5rem);font-weight:300;line-height:1;color:var(--paper);font-variant-numeric:tabular-nums}
 .loader-bar{height:2px;background:var(--line);position:relative;overflow:hidden}
 .loader-bar i{position:absolute;inset:0;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,var(--ice),var(--ember))}
 .loader-log{min-height:1.2em}
@@ -52,15 +69,15 @@ a{color:inherit}
 /* nav */
 .nav{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:16px;
   padding:calc(18px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) 18px max(20px,env(safe-area-inset-left,0px))}
-.logo{font-weight:850;font-size:1.25rem;font-variation-settings:"CASL" 1;text-decoration:none;letter-spacing:-.02em}
+.logo{font-weight:850;font-size:1.25rem;font-variation-settings:"wdth" 100;text-decoration:none;letter-spacing:-.02em}
 .nav ul{display:flex;gap:6px;list-style:none;margin:0;padding:0}
-.nav li a{display:inline-block;padding:8px 12px;border-radius:999px;text-decoration:none;font-family:var(--f-mono);font-variation-settings:"MONO" 1;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);transition:color .25s,background .25s}
+.nav li a{display:inline-block;padding:8px 12px;border-radius:999px;text-decoration:none;font-family:var(--f-mono);font-variation-settings:"wdth" 100;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);transition:color .25s,background .25s}
 .nav li a:hover,.nav li a.on{color:var(--paper);background:rgba(159,203,255,.08)}
 .clock{white-space:nowrap}
 @media (max-width:720px){.nav ul{display:none}}
 
 /* HUD */
-.hud{position:fixed;z-index:20;padding:8px 12px;margin:-8px -12px;border-radius:10px;background:rgba(6,11,24,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);left:max(20px,env(safe-area-inset-left,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));display:grid;gap:4px;pointer-events:none}
+.hud{position:fixed;z-index:20;padding:8px 12px;margin:-8px -12px;border-radius:10px;background:rgba(17,18,20,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);left:max(20px,env(safe-area-inset-left,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));display:grid;gap:4px;pointer-events:none}
 .hud-layer{color:var(--paper)}
 .rail{position:fixed;z-index:20;right:max(18px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);display:grid;gap:14px;list-style:none;margin:0;padding:0}
 .rail button{all:unset;display:block;width:10px;height:10px;border-radius:50%;border:1px solid var(--mute);position:relative;transition:transform .3s,background .3s,border-color .3s}
@@ -74,11 +91,11 @@ a{color:inherit}
 .sec{position:relative;min-height:150vh;display:flex;align-items:flex-start}
 .panel{position:sticky;top:0;min-height:100vh;min-height:100svh;width:100%;display:flex;flex-direction:column;justify-content:center;gap:22px;padding-block:96px}
 .col{max-width:34rem;display:grid;gap:20px;min-width:0;position:relative}
-.col::before{content:"";position:absolute;inset:-12% -18%;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(6,11,24,.78),rgba(6,11,24,.45) 60%,transparent)}
+.col::before{content:"";position:absolute;inset:-12% -18%;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(17,18,20,.78),rgba(17,18,20,.45) 60%,transparent)}
 .sec.left .col{margin-right:auto}
 .sec.right .col{margin-left:auto}
 @media (min-width:1100px){.sec.left .col{margin-left:5vw}.sec.right .col{margin-right:6vw}}
-h2{margin:0;font-weight:820;font-size:clamp(2.4rem,6.4vw,5rem);line-height:.98;letter-spacing:-.035em;font-variation-settings:"CASL" .6,"slnt" -3;text-wrap:balance}
+h2{margin:0;font-weight:820;font-size:clamp(2.4rem,6.4vw,5rem);line-height:.98;letter-spacing:-.035em;font-variation-settings:"wdth" 100;text-wrap:balance}
 h2 em{font-style:normal;color:var(--ember)}
 .lead{font-size:clamp(1.05rem,1.6vw,1.22rem);color:var(--paper);margin:0;text-shadow:0 0 28px var(--ink)}
 .lead i{font-family:var(--f-hand);font-style:normal;color:var(--ember);font-size:1.15em}
@@ -92,7 +109,7 @@ p{margin:0}
 .hero .panel{position:relative;justify-content:flex-end;padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 .hero-top{position:absolute;top:96px;left:0;right:0;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .hero h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.hero-fallback{display:none;font-size:clamp(6rem,28vw,18rem);font-weight:900;line-height:.85;letter-spacing:-.06em;font-variation-settings:"CASL" 1;margin-bottom:auto;margin-top:22vh}
+.hero-fallback{display:none;font-size:clamp(6rem,28vw,18rem);font-weight:900;line-height:.85;letter-spacing:-.06em;font-variation-settings:"wdth" 100;margin-bottom:auto;margin-top:22vh}
 .no-gl .hero-fallback{display:block}
 .hero-bottom{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
 .hi{font-family:var(--f-hand);color:var(--ember);font-size:clamp(1.6rem,3vw,2.2rem);line-height:1;transform:rotate(-4deg);display:inline-block;margin-bottom:10px}
@@ -110,7 +127,7 @@ p{margin:0}
 .heads li{display:grid;grid-template-columns:7.2rem 1fr;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);position:relative}
 .heads li::before{content:"";position:absolute;left:-14px;top:23px;width:6px;height:6px;border-radius:50%;background:var(--mute);transition:background .4s,box-shadow .4s}
 .heads li.lit::before{background:var(--ember);box-shadow:0 0 14px var(--ember)}
-.heads strong{display:block;font-weight:650;font-variation-settings:"CASL" .4}
+.heads strong{display:block;font-weight:650;font-variation-settings:"wdth" 100}
 .heads .mono{padding-top:4px}
 .heads span.d{color:var(--mute);font-size:.94rem}
 
@@ -124,13 +141,13 @@ p{margin:0}
   background:radial-gradient(420px circle at var(--mx) var(--my),rgba(255,177,94,.10),transparent 60%),var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   transform-style:preserve-3d;transition:border-color .3s;text-decoration:none;color:inherit;min-height:300px}
 .card:hover{border-color:rgba(255,177,94,.35)}
-.card h3{margin:0;font-size:1.7rem;line-height:1;font-weight:820;letter-spacing:-.02em;font-variation-settings:"CASL" .8}
+.card h3{margin:0;font-size:1.7rem;line-height:1;font-weight:820;letter-spacing:-.02em;font-variation-settings:"wdth" 100}
 .card p{color:var(--mute);font-size:.94rem}
-.card .stage{flex:1;min-height:110px;border-radius:12px;background:rgba(3,6,14,.55);border:1px solid var(--line);position:relative;overflow:hidden}
+.card .stage{flex:1;min-height:110px;border-radius:12px;background:rgba(6,6,8,.55);border:1px solid var(--line);position:relative;overflow:hidden}
 .card .go{display:flex;justify-content:space-between;align-items:center}
 .card .arr{transition:transform .3s}
 .card:hover .arr{transform:translateX(4px)}
-.cy{font-family:var(--f-mono);font-variation-settings:"MONO" 1;font-size:.78rem;line-height:1.55;padding:14px;color:var(--ice);white-space:pre-wrap;word-break:break-word;margin:0}
+.cy{font-family:var(--f-mono);font-variation-settings:"wdth" 100;font-size:.78rem;line-height:1.55;padding:14px;color:var(--ice);white-space:pre-wrap;word-break:break-word;margin:0}
 .cy .k{color:var(--ember)}
 .cy .caret{display:inline-block;width:.55em;height:1em;background:var(--ice);vertical-align:-2px;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
@@ -139,7 +156,7 @@ p{margin:0}
 .hops i.on{background:var(--ember);box-shadow:0 0 10px var(--ember)}
 .draw{display:block;width:100%;height:100%;touch-action:none}
 .draw-hint{position:absolute;left:14px;top:10px;font-family:var(--f-hand);color:var(--ember);font-size:1.2rem;pointer-events:none;transition:opacity .4s}
-.big-glyph{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:3.4rem;letter-spacing:-.05em;font-variation-settings:"CASL" 1;color:transparent;-webkit-text-stroke:1px var(--ice);opacity:.8}
+.big-glyph{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:3.4rem;letter-spacing:-.05em;font-variation-settings:"wdth" 100;color:transparent;-webkit-text-stroke:1px var(--ice);opacity:.8}
 
 /* output */
 .out .col{margin-inline:auto;text-align:center;max-width:40rem;justify-items:center}
@@ -151,13 +168,13 @@ p{margin:0}
 .btn{display:inline-flex;align-items:center;gap:10px;padding:14px 22px;border-radius:999px;border:1px solid var(--line);background:var(--glass);text-decoration:none;font-weight:600;transition:border-color .3s,background .3s}
 .btn:hover{border-color:var(--ember);background:rgba(255,177,94,.1)}
 .btn.prime{background:var(--ember);color:var(--ink);border-color:var(--ember)}
-.btn.prime:hover{background:#ffc37f}
-footer{position:relative;z-index:5;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:28px max(20px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));border-top:1px solid var(--line);background:rgba(6,11,24,.7)}
+.btn.prime:hover{background:#ff6a4d}
+footer.old{position:relative;z-index:5;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:28px max(20px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));border-top:1px solid var(--line);background:rgba(17,18,20,.7)}
 
 /* cursor */
 .cursor{position:fixed;left:0;top:0;z-index:60;pointer-events:none;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:1px solid rgba(232,238,249,.55);display:grid;place-items:center;transition:width .3s,height .3s,margin .3s,background .3s,border-color .3s;mix-blend-mode:difference}
 .cursor.big{width:72px;height:72px;margin:-36px 0 0 -36px;background:rgba(255,255,255,.95);border-color:transparent}
-.cursor b{font-family:var(--f-mono);font-variation-settings:"MONO" 1;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:#000;opacity:0;transition:opacity .2s}
+.cursor b{font-family:var(--f-mono);font-variation-settings:"wdth" 100;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:#000;opacity:0;transition:opacity .2s}
 .cursor.big b{opacity:1}
 .dot{position:fixed;left:0;top:0;z-index:61;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:var(--paper);pointer-events:none}
 @media (pointer:coarse){.cursor,.dot{display:none}}
@@ -165,7 +182,7 @@ footer{position:relative;z-index:5;display:flex;justify-content:space-between;ga
 /* mobile scrim so text reads over particles */
 @media (max-width:720px){
   .panel{padding-block:88px}
-  .col{background:linear-gradient(180deg,transparent,rgba(6,11,24,.72) 18%,rgba(6,11,24,.72) 82%,transparent);padding-block:24px}
+  .col{background:linear-gradient(180deg,transparent,rgba(17,18,20,.72) 18%,rgba(17,18,20,.72) 82%,transparent);padding-block:24px}
   .heads li{grid-template-columns:6.4rem 1fr}
   .col::before{display:none}
   .card{min-height:260px}
@@ -189,13 +206,8 @@ footer{position:relative;z-index:5;display:flex;justify-content:space-between;ga
 </div>
 
 <header class="nav">
-  <a class="logo mag" href="#hero" data-hover>mnv</a>
-  <ul>
-    <li><a href="#about" data-nav="about" data-hover>About</a></li>
-    <li><a href="#path" data-nav="path" data-hover>Path</a></li>
-    <li><a href="#work" data-nav="work" data-hover>Work</a></li>
-    <li><a href="#talk" data-nav="talk" data-hover>Talk</a></li>
-  </ul>
+  <a class="logo" href="../index.html" data-hover>mnv<i>.</i></a>
+  <nav class="x-links" aria-label="Site"><a href="../work/index.html">Work</a><a href="../about.html">About</a><a href="../contact.html">Contact</a><a href="../model/">Lab</a><a href="../forward/" class=on>Forward</a></nav>
   <span class="mono clock">Vadodara · <b id="clock">--:--</b> IST</span>
 </header>
 
@@ -325,7 +337,17 @@ footer{position:relative;z-index:5;display:flex;justify-content:space-between;ga
     </div>
   </section>
 </main>
-<footer><span class="mono">© 2026 Manav Sinh · made in Vadodara</span><span class="mono">forward pass · <a href="../">main site</a> · <a href="../model/">mnv.model</a></span></footer>
+<footer class="x-foot">
+  <div class="x-ask"><span class="x-lab">Got something worth building?</span><span class="x-lab">Open to internships, research and hackathon teams</span></div>
+  <a class="x-big" href="../contact.html">Let's talk<span>→</span></a>
+  <div class="x-cols">
+    <div><span class="x-lab">Elsewhere</span><a class="x-mail" href="mailto:mnv.sinh017@gmail.com">mnv.sinh017@gmail.com</a><a href="https://in.linkedin.com/in/mnvdev" target="_blank" rel="noopener">LinkedIn ↗</a><a href="https://github.com/manav-Mnv" target="_blank" rel="noopener">GitHub ↗</a></div>
+    <div><span class="x-lab">Explore</span><a href="../work/index.html">All work</a><a href="../about.html">About</a><a href="../model/">mnv.model, the lab</a><a href="../forward/">Forward Pass</a></div>
+    <div><span class="x-lab">Based in</span><span>Vadodara, India</span><span>22.31° N, 73.18° E</span></div>
+    <div><span class="x-lab">Local time</span><span><span data-x-clock>--:--</span> IST</span><span>© 2026 Manav Sinh</span></div>
+  </div>
+</footer>
+<div class="x-panels" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
 <div class="cursor" id="cursor" aria-hidden="true"><b id="cursorLabel">open</b></div>
 <div class="dot" id="dot" aria-hidden="true"></div>
@@ -552,7 +574,7 @@ const gauss = () => (rand()+rand()+rand()-1.5)/1.5;
 
 async function boot(){
   await setLoad(18, 'init · tokenizer');
-  try { await Promise.race([document.fonts.load('800 200px Recursive'), new Promise(r=>setTimeout(r,2200))]); } catch(e){}
+  try { await Promise.race([document.fonts.load('800 200px Archivo'), new Promise(r=>setTimeout(r,2200))]); } catch(e){}
   await setLoad(42, 'load · embeddings');
   if (renderer) buildScene();
   await setLoad(78, 'compile · shaders');
@@ -572,7 +594,7 @@ let U = null, linesU = null, camera, scene, LAYER_Z, stations, aspect;
 function buildScene(){
   const DPR = Math.min(devicePixelRatio, MOBILE ? 1.5 : 1.75);
   renderer.setPixelRatio(DPR); renderer.setSize(innerWidth, innerHeight, false);
-  renderer.setClearColor(0x060B18, 1);
+  renderer.setClearColor(0x111214, 1);
   scene = new THREE.Scene();
   scene.fog = null;
   aspect = innerWidth/innerHeight;
@@ -591,7 +613,7 @@ function buildScene(){
   // sample "mnv" from a canvas
   const tc = document.createElement('canvas'); const TW=1400, TH=520; tc.width=TW; tc.height=TH;
   const tg = tc.getContext('2d'); tg.fillStyle='#fff'; tg.textAlign='center'; tg.textBaseline='middle';
-  tg.font = '850 400px Recursive, system-ui, sans-serif'; tg.fillText('mnv', TW/2, TH/2+20);
+  tg.font = '800 400px Archivo, "Helvetica Neue", system-ui, sans-serif'; tg.fillText('mnv', TW/2, TH/2+20);
   const td = tg.getImageData(0,0,TW,TH).data; const pts=[]; let minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;
   for (let y=0;y<TH;y+=2) for (let x=0;x<TW;x+=2) if (td[(y*TW+x)*4+3]>150){ pts.push(x,y); if(x<minx)minx=x; if(x>maxx)maxx=x; if(y<miny)miny=y; if(y>maxy)maxy=y; }
   const sc = textW/(maxx-minx), cx=(minx+maxx)/2, cyy=(miny+maxy)/2;
@@ -693,9 +715,9 @@ function buildScene(){
         float pulse = 0.5 + 0.5*sin(uTime*2.2 + r*60.0);
         float size = (0.06 + 0.085*r) * (1.0 + att*1.5 + act*0.9*pulse);
         gl_PointSize = clamp(size * uScale / max(d, 0.1), 0.0, 40.0);
-        vec3 white = vec3(0.93, 0.95, 1.0);
-        vec3 ice = vec3(0.58, 0.78, 1.0);
-        vec3 amber = vec3(1.0, 0.66, 0.32);
+        vec3 white = vec3(0.92, 0.925, 0.935);
+        vec3 ice = vec3(0.62, 0.64, 0.68);
+        vec3 amber = vec3(1.0, 0.24, 0.09);
         vec3 col = mix(white, ice, max(m, fm*0.55));
         col = mix(col, amber, clamp(att*0.9 + act*pulse*0.9 + c*0.25, 0.0, 1.0));
         vColor = col;
@@ -727,7 +749,7 @@ function buildScene(){
         vA = smoothstep(1.0,6.0,d)*(1.0-smoothstep(45.0,85.0,d))*uVis; gl_Position=projectionMatrix*mv; }`,
     fragmentShader:`uniform float uTime; varying float vA; varying float vT; varying float vSeed;
       void main(){ float ph = fract(uTime*0.26 + vSeed*3.0); float pulse = 1.0 - smoothstep(0.0, 0.06, abs(vT - ph));
-        vec3 col = mix(vec3(0.5,0.72,1.0), vec3(1.0,0.68,0.34), pulse);
+        vec3 col = mix(vec3(0.55,0.57,0.62), vec3(1.0,0.24,0.09), pulse);
         gl_FragColor = vec4(col, (0.06 + 0.8*pulse) * vA); }`
   });
   scene.add(new THREE.LineSegments(lg, lm));
