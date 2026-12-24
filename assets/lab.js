@@ -1,13 +1,16 @@
-/* mnv.model — the Lab. Loaded on demand by site.js when a page holds [data-lab].
-   window.mnvLab(scope, app) wires every section; scope gives on/tick/io that are torn down on navigation. */
+/* MANAV-1 — the Lab. Loaded on demand by site.js when a page holds [data-lab].
+   One chat box drives everything: the answer streams into the thread, the "under the hood" panel shows next-token
+   probabilities, confidence and retrieved memory, the tree writes the sentence for the project it talked about,
+   and the embedding space lights up the projects it used. window.mnvLab(scope, app). */
 window.mnvLab = (s, app) => {
 const $ = (q, r = app) => r.querySelector(q), $$ = (q, r = app) => [...r.querySelectorAll(q)];
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const DPR = Math.min(2, devicePixelRatio || 1);
 const host = $('[data-lab]'); if (!host) return;
 const P = JSON.parse(host.dataset.lab);
-const open = href => { const a = document.createElement('a'); a.href = href; if (/^https?:/.test(href) && !href.includes(location.host)) { a.target = '_blank'; a.rel = 'noopener'; } document.body.append(a); a.click(); a.remove(); };
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const inView = el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
+const wait = ms => new Promise(r => setTimeout(r, ms));
 
 /* ===================== the model: a hand-written tree of tokens with logits ===================== */
 const T = (t, l, c, end) => ({ t, l, c: c || [], end });
@@ -40,7 +43,98 @@ const ROOT = T('Manav builds', 0, [
 (function link(n, parent, depth) { n.parent = parent; n.depth = depth; n.c.forEach(k => link(k, n, depth + 1)); })(ROOT, null, 0);
 const probs = (n, temp) => { const e = n.c.map(k => Math.exp(k.l / temp)), z = e.reduce((a, b) => a + b, 0); return e.map(v => v / z); };
 
-/* ===================== (01) predict ===================== */
+/* ===================== (01) talk to it ===================== */
+const thread = $('#thread'), form = $('#ask'), q = $('#q'), sendB = $('#send'), nt = $('#nt'), ntNote = $('#ntNote'), conf = $('#conf'), confStat = $('#confStat'), mem = $('#mem'), modeEl = $('#mode');
+const brainBtn = $('#brainBtn'), brainBar = $('#brainBar'), brainSt = $('#brainSt'), talkSec = $('#talk');
+const load = src => new Promise((res, rej) => { if (window.MNVBrain) return res(); const sc = document.createElement('script'); sc.src = new URL(src, location.href).href; sc.onload = res; sc.onerror = rej; document.head.append(sc); });
+let brain = null, full = false, busy = false, ps = [];
+const ready = Promise.all([load(host.dataset.brainSrc), fetch(host.dataset.kb).then(r => r.json())])
+  .then(([, kb]) => { brain = window.MNVBrain.create({ kb, pre: '../' }); if (brain.llm.state === 'ready') setFull(true); });
+const md = t => esc(t).replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, a, u) => `<a class="ul" href="${u}"${/^https?:/.test(u) ? ' target="_blank" rel="noopener"' : ''}>${a}</a>`);
+const bubble = (who, html) => { const m = document.createElement('div'); m.className = 'msg ' + who; m.innerHTML = (who === 'bot' ? '<span class="who mono">MANAV-1</span>' : '') + `<p>${html || ''}</p>`; thread.append(m); thread.scrollTop = thread.scrollHeight; return $('p', m); };
+function drawConf() {
+  const W = conf.clientWidth || 300, H = 56; conf.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  if (!ps.length) { conf.innerHTML = ''; confStat.textContent = '–'; return; }
+  const n = Math.max(ps.length, 24), bw = W / n;
+  conf.innerHTML = ps.map((p, i) => `<rect x="${(i * bw).toFixed(1)}" y="${(H - p * H).toFixed(1)}" width="${Math.max(1, bw - 1).toFixed(1)}" height="${(p * H).toFixed(1)}" fill="${p > .8 ? '#111214' : p > .5 ? '#6b6e75' : '#ff3d17'}"/>`).join('');
+  confStat.textContent = `${ps.length} tokens · mean p ${(ps.reduce((a, b) => a + b, 0) / ps.length).toFixed(2)}`;
+}
+function showNext(alts, chosen) {
+  nt.innerHTML = alts.slice(0, 5).map(a => `<div class="drow${a.t === chosen ? ' hit' : ''}"><span class="dt">${esc((a.t || '').trim() || '␣')}</span><span class="db"><i style="width:${(a.p * 100).toFixed(1)}%"></i></span><span class="dp mono num">${(a.p * 100).toFixed(1)}%</span></div>`).join('');
+}
+function showMem(src) {
+  const top = src && src.length ? src[0].s : 1;
+  mem.innerHTML = (src || []).map(h => `<li><span>${esc(h.c.title)}</span><span class="db"><i style="width:${(100 * h.s / top).toFixed(0)}%"></i></span><span class="mono num">${h.s.toFixed(2)}</span></li>`).join('') || '<li class="none mono">No memory needed for this one.</li>';
+}
+const segs = text => { const out = []; text.replace(/\[[^\]]+\]\([^)\s]+\)|\S+|\s+/g, m => out.push(m)); return out; };
+async function coreAnswer(text) {
+  const r = brain.core.reply(text);
+  showMem(r.sources); ntNote.textContent = 'illustrative in core mode';
+  const p = bubble('bot'); let html = '';
+  const pool = [...new Set(r.text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').split(/[^A-Za-z'-]+/).filter(x => x.length > 3))];
+  for (const w of segs(r.text)) {
+    if (/^\s+$/.test(w)) { html += w; continue; }
+    const isLink = w[0] === '[', word = isLink ? w.replace(/^\[([^\]]+)\].*$/, '$1') : w;
+    const alts = brain.core.alts(word.replace(/[^\w'-]/g, '') || word, pool), pr = alts.find(a => a.t === (word.replace(/[^\w'-]/g, '') || word));
+    const pv = pr ? pr.p : .9; ps.push(pv);
+    html += `<span class="ot ${pv > .8 ? 'hi' : pv > .5 ? 'mid' : 'lo'}">${md(w)}</span>`; p.innerHTML = html;
+    showNext(alts, pr && pr.t); drawConf(); thread.scrollTop = thread.scrollHeight;
+    if (!RM) await wait(26 + Math.random() * 30);
+  }
+  if (r.kind === 'unknown' && !full) {
+    const b = document.createElement('button'); b.className = 'chip mono inline-go'; b.type = 'button'; b.textContent = 'Switch on the full brain and ask again ↗';
+    b.onclick = () => { b.remove(); switchOn(text); }; p.parentElement.append(b);
+  }
+  return r;
+}
+async function fullAnswer(text) {
+  const hits = brain.core.search(text, 3); showMem(hits); ntNote.textContent = 'real probabilities';
+  const p = bubble('bot', '<span class="caret"></span>'); let raw = '', html = '';
+  try {
+    await brain.llm.generate(brain.messages(text), (tok, pv, alts) => {
+      raw += tok; const v = pv == null ? .5 : pv; ps.push(v);
+      html += `<span class="ot ${v > .8 ? 'hi' : v > .5 ? 'mid' : 'lo'}">${esc(tok)}</span>`; p.innerHTML = html + '<span class="caret"></span>';
+      if (alts.length) showNext(alts, tok); drawConf(); thread.scrollTop = thread.scrollHeight;
+    });
+  } catch (e) { raw += ' [generation stopped]'; }
+  p.innerHTML = md(raw.trim());
+  brain.remember(text, raw.trim());
+  return { text: raw, projects: brain.core.findProjects(raw + ' ' + text) };
+}
+async function ask(text) {
+  text = (text || '').trim(); if (!text || busy) return;
+  await ready; busy = true; sendB.innerHTML = full ? 'Stop <span class="arr">■</span>' : 'Send <span class="arr">↗</span>';
+  bubble('me', esc(text)); ps = []; drawConf();
+  const r = full ? await fullAnswer(text) : await coreAnswer(text);
+  const ids = (r.projects || []).filter(id => P[id]);
+  if (ids.length) { focusOn(ids); writeFor(ids[0]); }
+  busy = false; sendB.innerHTML = 'Send <span class="arr">↗</span>';
+}
+function setFull(on) {
+  full = on; modeEl.textContent = on ? `Full brain · Qwen2.5 0.5B · ${brain.llm.device === 'webgpu' ? 'WebGPU' : 'WASM'}` : 'Core · instant';
+  brainBtn.textContent = on ? 'Use core' : 'Switch on'; talkSec.classList.toggle('full', on);
+}
+async function switchOn(then) {
+  await ready;
+  if (brain.llm.state === 'ready') { setFull(true); if (then) ask(then); return; }
+  brainBtn.disabled = true; brainBar.hidden = false; brainSt.textContent = 'Starting…';
+  try {
+    await brain.llm.load((l, t) => { $('i', brainBar).style.width = (100 * l / t).toFixed(1) + '%'; brainSt.textContent = `Downloading ${(l / 1e6).toFixed(0)} of ${(t / 1e6).toFixed(0)} MB`; });
+    brainSt.textContent = 'Ready. Answers now come from the language model.'; brainBar.hidden = true; setFull(true);
+    if (then) ask(then);
+  } catch (e) {
+    brainSt.textContent = "Couldn't load the model in this browser. The core model still works."; brainBar.hidden = true;
+  }
+  brainBtn.disabled = false;
+}
+s.on(brainBtn, 'click', () => { if (full) setFull(false); else switchOn(); });
+s.on(form, 'submit', e => { e.preventDefault(); if (busy && full) { brain.llm.stop(); return; } const v = q.value; q.value = ''; ask(v); });
+$$('[data-q]').forEach(b => s.on(b, 'click', () => ask(b.dataset.q)));
+let greeted = false;
+s.io(es => { if (es[0].isIntersecting && !greeted) { greeted = true; ask('Who is Manav?'); } }, { threshold: .35 }).observe(talkSec);
+s.on(window, 'resize', drawConf);
+
+/* ===================== (02) how it writes: samples by itself, or writes the sentence for a project you asked about ===================== */
 const tip = document.createElement('div'); tip.className = 'tip mono'; tip.hidden = true; $('.gen-wrap').append(tip);
 function showTip(el) {
   const pk = picks[+el.dataset.i]; if (!pk) return;
@@ -50,24 +144,20 @@ function showTip(el) {
   tip.style.left = clamp(r.left - w.left, 0, Math.max(0, w.width - tip.offsetWidth)) + 'px';
   tip.style.top = (r.bottom - w.top + 10) + 'px';
 }
-const gen = $('#gen'), dist = $('#dist'), tIn = $('#gTemp'), tV = $('#gTv'), ent = $('#gEnt'), bAuto = $('#gAuto');
-let node = ROOT, path = [ROOT], picks = [], temp = +tIn.value, auto = !RM, autoT = 0;
-const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const gen = $('#gen'), dist = $('#dist'), tIn = $('#gTemp'), tV = $('#gTv'), ent = $('#gEnt'), wSec = $('#branches');
+let node = ROOT, path = [ROOT], picks = [], temp = +tIn.value, autoT = 0, queue = [];
 function renderGen() {
   let h = `<span class="prompt">${esc(ROOT.t)}</span>`;
-  picks.forEach((pk, i) => {
-    const conf = pk.p > .5 ? 'hi' : pk.p > .25 ? 'mid' : 'lo';
-    h += `<span class="tok ${conf}" data-i="${i}" tabindex="0">${esc(pk.n.t)}</span>`;
-  });
+  picks.forEach((pk, i) => { const conf = pk.p > .5 ? 'hi' : pk.p > .25 ? 'mid' : 'lo'; h += `<span class="tok ${conf}" data-i="${i}" tabindex="0">${esc(pk.n.t)}</span>`; });
   if (node.end) { const pr = P[node.end]; h += ` <a class="land mono" href="${pr.href}" ${pr.case ? '' : 'target="_blank" rel="noopener"'} style="--pc:${pr.pc}">→ ${esc(pr.n)}</a>`; }
   else h += '<span class="caret"></span>';
   gen.innerHTML = h;
 }
 function renderDist(flash) {
-  if (node.end) { dist.innerHTML = '<p class="done mono">End of sequence. Press Reset, or let Auto sample again.</p>'; ent.textContent = 'H = 0.00 bits'; return; }
+  if (node.end) { dist.innerHTML = '<p class="done mono">End of sentence. A new one starts in a moment.</p>'; ent.textContent = 'H = 0.00 bits'; return; }
   const ps = probs(node, temp);
   ent.textContent = 'H = ' + (-ps.reduce((a, p) => a + p * Math.log2(p), 0)).toFixed(2) + ' bits';
-  dist.innerHTML = node.c.map((k, i) => `<button class="drow${flash === i ? ' hit' : ''}" type="button" data-i="${i}"><span class="dt">${esc(k.t.trim())}</span><span class="db"><i style="width:${(ps[i] * 100).toFixed(1)}%"></i></span><span class="dp mono num">${(ps[i] * 100).toFixed(1)}%</span></button>`).join('');
+  dist.innerHTML = node.c.map((k, i) => `<div class="drow${flash === i ? ' hit' : ''}"><span class="dt">${esc(k.t.trim())}</span><span class="db"><i style="width:${(ps[i] * 100).toFixed(1)}%"></i></span><span class="dp mono num">${(ps[i] * 100).toFixed(1)}%</span></div>`).join('');
 }
 function choose(i) {
   if (node.end) return;
@@ -79,23 +169,23 @@ function choose(i) {
 }
 const sample = () => { if (node.end) return; const ps = probs(node, temp); let r = Math.random(), i = 0; while (i < ps.length - 1 && (r -= ps[i]) > 0) i++; choose(i); };
 const reset = () => { node = ROOT; path = [ROOT]; picks = []; renderGen(); renderDist(); drawTree(); };
-s.on($('#gStep'), 'click', () => { auto = false; bAuto.classList.remove('on'); sample(); });
-s.on($('#gReset'), 'click', reset);
+function writeFor(id) {   // queue the branch that ends on this project
+  const find = (n, acc) => { if (n.end === id) return acc; for (let i = 0; i < n.c.length; i++) { const r = find(n.c[i], [...acc, i]); if (r) return r; } return null; };
+  const idx = find(ROOT, []); if (!idx) return;
+  reset(); queue = idx; autoT = 0;
+}
 s.on(gen, 'pointerover', e => { const t = e.target.closest('.tok'); if (t) showTip(t); });
 s.on(gen, 'pointerout', e => { if (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest('.tok')) tip.hidden = true; });
 s.on(gen, 'focusin', e => { const t = e.target.closest('.tok'); if (t) showTip(t); });
 s.on(gen, 'focusout', () => tip.hidden = true);
-s.on(bAuto, 'click', () => { auto = !auto; bAuto.classList.toggle('on', auto); autoT = 0; });
 s.on(tIn, 'input', () => { temp = +tIn.value; tV.textContent = temp.toFixed(2); renderDist(); drawTree(); });
-s.on(dist, 'click', e => { const b = e.target.closest('.drow'); if (b) { auto = false; bAuto.classList.remove('on'); choose(+b.dataset.i); } });
-s.on(app, 'keydown', e => { if (e.key === 'Enter' && document.activeElement === document.body && inView(host)) { auto = false; bAuto.classList.remove('on'); sample(); } });
-const inView = el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
-bAuto.classList.toggle('on', auto);
 s.tick(t => {
-  if (!auto || !inView(host)) return;
-  if (!autoT) autoT = t + 900;
+  if (!inView(wSec)) return;
+  if (!autoT) autoT = t + 700;
   if (t < autoT) return;
-  if (node.end) { reset(); autoT = t + 1100; } else { sample(); autoT = t + (node.end ? 2800 : 1000); }
+  if (node.end) { reset(); autoT = t + 900; return; }
+  if (queue.length) choose(queue.shift()); else if (!RM) sample(); else return;
+  autoT = t + (node.end ? 3600 : 950);
 });
 
 /* ===================== (02) branches: the whole tree as one graph ===================== */
@@ -142,7 +232,8 @@ const space = $('.space'), links = $('#links'), cardsEl = $$('.pcard'), info = $
 const items = cardsEl.map(el => ({ el, id: el.dataset.id, ...P[el.dataset.id], v: P[el.dataset.id].xyz }));
 const nearest = it => items.filter(o => o !== it).map(o => ({ o, d: Math.hypot(...o.v.map((x, i) => x - it.v[i])) })).sort((a, b) => a.d - b.d).slice(0, 3).map(x => x.o);
 items.forEach(it => it.nn = nearest(it));
-let SW = 0, SH = 0, yaw = .5, pitch = -.25, spin = RM ? 0 : .0018, drag = null, hot = null, seen = false, moved = false;
+let SW = 0, SH = 0, yaw = .5, pitch = -.25, spin = RM ? 0 : .0018, drag = null, hot = null, seen = false, moved = false, focus = new Set(), focusT = 0;
+const focusOn = ids => { focus = new Set(ids.filter(id => P[id])); focusT = performance.now() + 9000; };
 const ssize = () => { const r = space.getBoundingClientRect(); SW = r.width; SH = r.height; links.setAttribute('viewBox', `0 0 ${SW} ${SH}`); };
 ssize(); s.on(window, 'resize', ssize);
 s.io(es => seen = es[0].isIntersecting).observe(space);
@@ -167,7 +258,9 @@ s.tick(() => {
   if (!drag && !hot) yaw += spin;
   const pos = items.map(it => ({ it, q: project(it.v) }));
   pos.sort((a, b) => b.q.z - a.q.z).forEach(({ it, q }, k) => {
-    const sc = q.f * (hot === it ? 1.18 : 1), dim = hot && hot !== it && !hot.nn.includes(it);
+    const lit = !hot && focus.has(it.id) && performance.now() < focusT;
+    const sc = q.f * (hot === it ? 1.18 : lit ? 1.14 : 1), dim = hot ? hot !== it && !hot.nn.includes(it) : focus.size && performance.now() < focusT && !lit;
+    it.el.classList.toggle('lit', lit);
     it.q = q;
     it.el.style.transform = `translate3d(${q.x}px, ${q.y}px, 0) translate(-50%, -50%) scale(${sc.toFixed(3)})`;
     it.el.style.zIndex = hot === it ? 999 : k + 1;
@@ -175,6 +268,7 @@ s.tick(() => {
   });
   let l = '';
   items.forEach(it => { const o = it.nn[0]; l += `<line x1="${it.q.x}" y1="${it.q.y}" x2="${o.q.x}" y2="${o.q.y}" stroke="#111214" stroke-opacity=".14"/>`; });
+  if (!hot && focus.size > 1 && performance.now() < focusT) { const f = items.filter(i => focus.has(i.id)); f.forEach((a, i) => f.slice(i + 1).forEach(b => { l += `<line x1="${a.q.x}" y1="${a.q.y}" x2="${b.q.x}" y2="${b.q.y}" stroke="#ff3d17" stroke-width="2"/>`; })); }
   if (hot) hot.nn.forEach(o => { l += `<line x1="${hot.q.x}" y1="${hot.q.y}" x2="${o.q.x}" y2="${o.q.y}" stroke="#ff3d17" stroke-width="2" stroke-dasharray="6 5"/>`; });
   links.innerHTML = l;
   if (hot) {
@@ -212,55 +306,6 @@ s.tick(() => {
   $$('.mk', loss).forEach((m, i) => m.classList.toggle('on', i < upto));
   ck.forEach((c, i) => c.classList.toggle('on', i < upto));
 });
-
-/* ===================== (06) inference: scripted answers, streamed with confidence ===================== */
-const R = [
-  [/hallmark|innodata|benchmark|harbor|task factory/i, "Hallmark is my solo entry for the Innodata AI Hackathon 2026: a pipeline that turns a pinned repository into coding tasks for AI agents, each with evidence it is valid and cannot be reward-hacked. On click, all 5 tasks passed every gate.",
-    "Hallmark = coding tasks ki factory, AI agents ke liye. Har task ke saath proof ki woh valid hai aur cheat nahi ho sakta. Solo banaya, Innodata hackathon ke liye."],
-  [/mobby|notch|lyrics|macos/i, "Mobby is my free, open-source macOS app that turns the notch into a music player with synced lyrics and a lock-screen widget. No login, no telemetry.",
-    "Mobby = Mac ka notch ab gaana gaata hai, lyrics ke saath. Free, open source, koi login nahi."],
-  [/hound|aml|launder|fraud|graph/i, "Hound is an anti-money-laundering tool my team built for WeMakeDevs × FalkorDB Graph Hacks 2026. AI agents trace suspicious money through a graph database and draft an evidence-backed report. A human makes the final decision.",
-    "Hound = AI jasoos for banks. Paisa kahan se kahan gaya, graph mein trace karta hai, report likhta hai with proof. Final faisla insaan ka."],
-  [/lume|ar journal|memory|museum|arkit/i, "LUME (Light Unveils Memory Environment) is an AR journal I built for the Swift Student Challenge. Each memory becomes a 3D museum stand placed in the direction where it happened, using ARKit, RealityKit and GPS bearings.",
-    "LUME = diary jisme tum chal sakte ho. Har memory ek 3D museum stand ban jaati hai, us direction mein jahan woh hua tha. ARKit + RealityKit."],
-  [/fragment|wwdc|swift student|pencil/i, "Fragments is my WWDC26 Swift Student Challenge entry: an interactive story where you draw yourself into each scene with PencilKit. Built with SwiftUI and AVFoundation.",
-    "Fragments meri WWDC26 entry hai. Story mein tum khud ko draw karte ho Apple Pencil se. Thoda emotional project hai, honestly."],
-  [/project|built|portfolio|repos|github/i, "Featured: Hound, Hallmark, Mobby, LUME, Fragments and The Room. Also IntelliCredit AI, Code Review OpenEnv, Puma, the Apple Lab kiosk, EchoNav, PO, BLOOM, SwiftSteps and more. The embedding space above shows how they relate.",
-    "Sabse bade: Hound, Hallmark, Mobby, LUME, Fragments aur The Room. Baaki upar embedding space mein dekho, sab connected hai."],
-  [/now|up to|working|currently|research|gsoc|next/i, "Right now: AI/ML research, prepping for GSoC, helping run the Swift Coding Club, and GDG Baroda meetups every month.",
-    "Abhi: AI/ML research, GSoC ki taiyari, club manage karna, aur GDG Baroda meetups."],
-  [/study|college|university|degree|parul/i, "B.Tech in Computer Science with an AI/ML specialization at Parul University in Vadodara.", "Parul University, Vadodara. CSE with AI/ML."],
-  [/collab|together|hire|intern|job|work with|contact|reach|email/i, "Yes. I'm open to internships, research collaborations and hackathon teams. Write to me by email from the Contact page, or find me on LinkedIn (mnvdev) and GitHub (manav-Mnv).",
-    "Haan bilkul! Internship, hackathon, side project, sab chalega. Contact page se email karo, ya LinkedIn pe mnvdev."],
-  [/hinglish|hindi|bolo|bhai/i, "Haan bhai. Main AI agents banata hoon jo apna kaam dikhate hain, aur Swift apps jo feel karwate hain. Kuch banana hai? Ping karo.",
-    "Haan bhai. Main AI agents banata hoon jo apna kaam dikhate hain, aur Swift apps jo feel karwate hain. Kuch banana hai? Ping karo."],
-  [/skill|stack|language|python|swift|c\+\+/i, "Python and AI agents for the research side, Swift and SwiftUI for apps, Cypher and graph algorithms from Hound, plus C++ for fundamentals.",
-    "Python + agents for AI, Swift for apps, Cypher for graphs, C++ for basics."],
-  [/who|you|about|name/i, "I'm Manav Sinh (mnv), an AI/ML student at Parul University who builds AI agents and Swift apps.", "Manav here, ya mnv. Student, builder, part-time money-launderer-catcher."],
-];
-let lang = 'en', streamId = 0;
-const out = $('#out'), stat = $('#outStat'), q = $('#q');
-const answer = text => { const hit = R.find(([re]) => re.test(text)); if (hit) return lang === 'en' ? hit[1] : hit[2];
-  return lang === 'en' ? "That wasn't in my training data. Try asking about Hound, LUME or what I'm up to." : "Yeh mere training data mein nahi tha. Hound ya LUME ke baare mein pucho."; };
-const hash = w => { let h = 7; for (const c of w) h = (h * 31 + c.charCodeAt(0)) % 9973; return h / 9973; };
-async function stream(text) {
-  const id = ++streamId, words = text.split(/(\s+)/);
-  out.innerHTML = ''; let n = 0, sum = 0;
-  for (const w of words) {
-    if (id !== streamId) return;
-    if (/^\s+$/.test(w)) { out.append(w); continue; }
-    const p = /^(the|a|and|of|to|is|in|my|I|for|with)$/i.test(w) ? .9 + hash(w) * .09 : .42 + hash(w) * .56;
-    const sp = document.createElement('span'); sp.className = 'ot ' + (p > .8 ? 'hi' : p > .6 ? 'mid' : 'lo'); sp.textContent = w; sp.title = `p = ${p.toFixed(2)}`;
-    out.append(sp); n++; sum += p;
-    stat.textContent = `tokens ${n} · mean p ${(sum / n).toFixed(2)}`;
-    if (!RM) await new Promise(r => setTimeout(r, 38 + Math.random() * 40));
-  }
-}
-s.on($('#ask'), 'submit', e => { e.preventDefault(); if (q.value.trim()) stream(answer(q.value)); });
-$$('[data-q]').forEach(b => s.on(b, 'click', () => { q.value = b.dataset.q; stream(answer(b.dataset.q)); }));
-$$('[data-lang]').forEach(b => s.on(b, 'click', () => { lang = b.dataset.lang; $$('[data-lang]').forEach(x => x.classList.toggle('on', x === b)); if (q.value.trim()) stream(answer(q.value)); }));
-let asked = false;
-s.io(es => { if (es[0].isIntersecting && !asked) { asked = true; q.value = 'What is Hound?'; stream(answer(q.value)); } }, { threshold: .4 }).observe(out.parentElement);
 
 renderGen(); renderDist(); drawTree();
 if (document.fonts) document.fonts.ready.then(drawTree);

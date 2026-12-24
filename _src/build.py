@@ -528,6 +528,63 @@ def embed3d():
     R = random.Random(7)
     return [[round(float(v) + R.uniform(-.16, .16), 3) for v in row] for row in Y]   # jitter so projects with the same tags don't sit on top of each other
 
+# ------------------------------------------------------------------ knowledge base for MANAV-1 (assets/kb.json)
+ALIASES = {
+    'hound': ['hound', 'aml', 'anti money laundering', 'money laundering', 'falkordb', 'graph hacks'],
+    'hallmark': ['hallmark', 'innodata', 'task factory', 'harbor'],
+    'mobby': ['mobby', 'notch', 'lyrics', 'music player'],
+    'lume': ['lume', 'ar journal', 'light unveils memory'],
+    'fragments': ['fragments', 'wwdc', 'wwdc26', 'pencilkit'],
+    'the-room': ['the room', 'room', 'indehub', 'wellness'],
+    'credit': ['intellicredit', 'credit', 'loan'],
+    'review': ['code review', 'openenv', 'code review openenv'],
+    'puma': ['puma', 'edge', 'events app'],
+    'lab': ['apple lab', 'kiosk', 'apple lab kiosk'],
+    'echo': ['echonav', 'echo', 'blind', 'visually impaired'],
+    'po': ['po', 'mood'],
+    'bloom': ['bloom'],
+    'steps': ['swiftsteps', 'swift steps'],
+    'routiner': ['routiner', 'habit tracker'],
+    'hub': ['hub bot', 'whatsapp bot', 'tinkering hub'],
+    'preview': ['ios preview', 'preview without a mac', 'without a mac'],
+    'swifters': ['swifters'],
+    'swiftattend': ['swiftattend', 'attendance'],
+    'research': ['research log', 'ai research', 'pytorch', 'intel arc'],
+}
+
+def knowledge():
+    import json
+    facts = [
+        ('bio', 'Who Manav is', "Manav Sinh, who goes by mnv, is a B.Tech Computer Science student on the AI/ML track at Parul University in Vadodara, India. He builds AI agents that show their work and Swift apps that feel personal.", 'about who manav mnv yourself introduce person student'),
+        ('study', 'Education', "Manav studies B.Tech in Computer Science and Engineering with an AI/ML specialisation at Parul University, Vadodara, Gujarat.", 'study college university degree education btech parul course semester'),
+        ('club', 'Swift Coding Club', "Manav helps run the Swift Coding Club at Parul University and its Apple Lab. He teaches SwiftUI, built the Apple Lab kiosk and Swifters for the club, and took the club to meetups like Swift Mumbai at Paytm.", 'club swift coding club apple lab community teach lead'),
+        ('gdg', 'GDG Baroda', "Manav is part of the GDG Baroda community: monthly meetups and SwiftDidLoad sessions in Vadodara.", 'gdg google developer group baroda meetup community events'),
+        ('hack', 'Hackathons', "Manav's hackathons and challenges: Graph Hacks 2026 with Team Musketeer (Hound), the WWDC26 Swift Student Challenge (Fragments), IndeHub Hackathon 2026 (The Room) and the Innodata AI Hackathon 2026, solo (Hallmark). IntelliCredit AI, Code Review OpenEnv and BLOOM also started at hackathons.", 'hackathon hackathons competition challenge award achievement won win'),
+        ('now', 'Right now', "Right now Manav is doing AI/ML research (logged phase by phase, training with PyTorch on an Intel Arc GPU), preparing for Google Summer of Code, helping run the Swift Coding Club and going to GDG Baroda meetups.", 'now currently doing working right next plan goals gsoc future upcoming'),
+        ('skills', 'Skills', "Manav's stack: Python and LLM agents with MCP for AI work; graphs and Cypher (from Hound); Swift and SwiftUI with ARKit and RealityKit for Apple platforms; on-device ML with Core ML and TensorFlow Lite; Kotlin for Android; and web backends with FastAPI, Flask, Node and Next.js. Plus C++ for fundamentals.", 'skills stack tech technologies languages tools know frameworks good at expertise'),
+        ('contact', 'Contact', "Manav is open to internships, research collaborations and hackathon teams. Reach him by [Email](mailto:%s), on [LinkedIn](https://in.linkedin.com/in/mnvdev) or [GitHub](https://github.com/manav-Mnv)." % EMAIL, 'contact email reach hire internship job collaborate linkedin github message connect available'),
+        ('place', 'Where', "Manav is based in Vadodara (Baroda), Gujarat, India. Time zone IST, UTC+05:30.", 'where location city live based from india vadodara baroda gujarat timezone'),
+        ('why', 'Why work with him', "Why Manav: he ships under hackathon deadlines, builds AI that explains itself (every Hound report sentence cites the query behind it), works across AI and Apple platforms, and teaches what he learns in the Swift Coding Club.", 'why hire strengths good best reason should choose value'),
+        ('weak', 'Known weaknesses', "Known biases, in the model card's words: overfits on Swift, and prefers projects with memory in them. He's still early in research and learning in public.", 'weakness weaknesses bad flaw improve limitation bias'),
+        ('theme', 'The thread through his work', "Most of Manav's work is about memory: Hound keeps every case in a graph, LUME places memories in the room around you, The Room keeps a journal private on your phone.", 'theme thread common pattern memory philosophy approach style interest interests'),
+        ('lab', 'About MANAV-1', "MANAV-1 is the Lab on Manav's site: a tiny model trained on one person. The core runs in your browser and answers by retrieving facts about Manav. Switch on the full brain to load a real small language model (Qwen2.5 0.5B Instruct) that runs privately on your device and can answer anything.", 'model manav-1 lab you work how llm ai chatbot bot built made trained'),
+        ('site', 'This website', "This site is hand-built by Manav: a static site generated with Python, no framework, hosted on GitHub Pages. Pages swap without reloads, and the Lab is loaded only when you open it.", 'website site portfolio design built made how'),
+    ]
+    chunks = [dict(id=i, title=t, text=x, kw=k) for i, t, x, k in facts]
+    for p in PROJECTS:
+        parts = [f"{p['n']} ({p['tag']}): {p['what']}"] + ([p['why']] if p.get('why') else [])
+        if p.get('proof'): parts.append('Results: ' + p['proof'])
+        if p.get('memory'): parts.append(p['memory'])
+        parts.append('Built with ' + p['stack'].replace(' · ', ', ') + '.')
+        if p.get('team'): parts.append('Team: ' + p['team'] + '.')
+        chunks.append(dict(id='p:' + p['id'], title=p['n'], text=' '.join(parts), proj=p['id'],
+                           kw=' '.join(ALIASES.get(p['id'], [])) + ' ' + ' '.join(THEMES[t] for t in p['th']) + ' ' + ' '.join(SKILLS[k] for k in p['sk']) + ' project'))
+    projects = {p['id']: dict(n=p['n'], tag=p['tag'], line=p.get('line', p['what']), what=p['what'], why=p.get('why', ''), proof=p.get('proof', ''), stack=p['stack'], team=p.get('team', ''),
+                              th=p['th'], sk=p['sk'], links=p['links'], case=bool(p.get('case')), alias=ALIASES.get(p['id'], [p['n'].lower()])) for p in PROJECTS}
+    data = dict(chunks=chunks, projects=projects, themes=THEMES, skills=SKILLS, email=EMAIL)
+    open(os.path.join(ROOT, 'assets/kb.json'), 'w').write(json.dumps(data, ensure_ascii=False, separators=(',', ':')))
+    print('wrote assets/kb.json', len(chunks), 'chunks')
+
 def lab():
     import json
     pre = '../'
@@ -561,32 +618,40 @@ def lab():
   </div>
 </section>
 
-<section class="lab-sec wrap" id="predict" data-lab="{E(json.dumps(data))}" data-lab-src="{pre}assets/lab.js?v={VER("assets/lab.js")}">
-  <div class="lab-head grid"><span class="label">(01) Predict</span><p class="lab-note">The model writes one token at a time. Each step it scores every next token, and temperature decides how adventurous the pick is. Hover any word to see what else it considered.</p></div>
-  <div class="grid predict">
-    <div class="gen-wrap">
-      <p class="gen" id="gen" aria-live="polite"></p>
-      <div class="gen-ctl mono">
-        <button class="gbtn on" id="gStep" type="button">Next token ↵</button>
-        <button class="gbtn" id="gAuto" type="button">Auto</button>
-        <button class="gbtn" id="gReset" type="button">Reset</button>
-        <label class="temp"><span>Temperature</span><input id="gTemp" type="range" min="0.2" max="2" step="0.05" value="0.8"><b class="num" id="gTv">0.80</b></label>
+<section class="lab-sec wrap" id="talk" data-lab="{E(json.dumps(data))}" data-lab-src="{pre}assets/lab.js?v={VER("assets/lab.js")}" data-brain-src="{pre}assets/brain.js?v={VER("assets/brain.js")}" data-kb="{pre}assets/kb.json?v={VER("assets/kb.json")}">
+  <div class="lab-head grid"><span class="label">(01) Talk to it</span><p class="lab-note">Ask anything. The core model answers instantly from what it knows about Manav. Switch on the full brain and a real small language model runs on your device, so it can answer anything at all. The panel on the right shows what the model is doing while it writes.</p></div>
+  <div class="console">
+    <div class="conv">
+      <div class="thread" id="thread" aria-live="polite"></div>
+      <div class="chips" id="chips">{"".join(f'<button class="chip mono" type="button" data-q="{E(q)}">{E(q)}</button>' for q in ["What is Hound?", "Hound vs Hallmark", "His Swift projects?", "What is he up to now?", "Why hire him?", "What is RAG?", "Can we work together?"])}</div>
+      <form id="ask" class="ask" autocomplete="off"><label class="sr" for="q">Ask MANAV-1</label><input id="q" placeholder="Ask MANAV-1 anything…" enterkeyhint="send"><button class="btn" id="send" type="submit">Send <span class="arr">↗</span></button></form>
+    </div>
+    <aside class="hood">
+      <div class="hood-h"><span class="label">Under the hood</span><span class="mono mode" id="mode">Core · instant</span></div>
+      <div class="hb"><div class="hb-h"><span class="label">Next token</span><span class="mono hb-n" id="ntNote">waiting</span></div><div id="nt" class="nt"></div></div>
+      <div class="hb"><div class="hb-h"><span class="label">Confidence per token</span><span class="mono hb-n num" id="confStat">–</span></div><svg id="conf" class="conf" aria-hidden="true"></svg></div>
+      <div class="hb"><div class="hb-h"><span class="label">Retrieved memory</span><span class="mono hb-n">top 3</span></div><ol id="mem" class="mem"></ol></div>
+      <div class="brain" id="brain">
+        <div><b>Full brain</b><p>Qwen2.5 0.5B Instruct, running privately in your browser. About 500 MB, downloaded once, then cached.</p></div>
+        <button class="btn" id="brainBtn" type="button">Switch on</button>
+        <div class="bar" id="brainBar" hidden><i></i></div><span class="mono brain-st" id="brainSt"></span>
       </div>
-    </div>
-    <div class="dist">
-      <div class="dist-h mono"><span class="label">Next-token probabilities</span><span class="label num" id="gEnt">H = 0.00 bits</span></div>
-      <div id="dist"></div>
-    </div>
+    </aside>
   </div>
 </section>
 
 <section class="lab-sec wrap" id="branches">
-  <div class="lab-head grid"><span class="label">(02) Branches</span><p class="lab-note">Every sentence the model can write, as one graph. Line weight is probability. The red path is the sentence above. Each ending lands on a real project.</p></div>
+  <div class="lab-head grid"><span class="label">(02) How it writes</span><p class="lab-note">One token at a time. At every step the model scores each possible next token and samples one. Line weight is probability, the red path is the sentence it is writing now, and every ending lands on a real project. Ask about a project above and it writes that sentence.</p></div>
+  <div class="grid predict">
+    <div class="gen-wrap"><p class="gen" id="gen" aria-live="off"></p>
+      <label class="temp mono"><span>Temperature</span><input id="gTemp" type="range" min="0.2" max="2" step="0.05" value="0.8"><b class="num" id="gTv">0.80</b></label></div>
+    <div class="dist"><div class="dist-h mono"><span class="label">Considering now</span><span class="label num" id="gEnt">H = 0.00 bits</span></div><div id="dist"></div></div>
+  </div>
   <div class="tree-wrap"><svg id="tree" role="img" aria-label="A tree of possible sentences about what Manav builds, each ending in a project"></svg></div>
 </section>
 
 <section class="lab-sec wrap" id="space">
-  <div class="lab-head grid"><span class="label">(03) Embedding space</span><p class="lab-note">Each project is embedded by its themes and skills, then reduced to three dimensions. Projects that share more sit closer. Drag the space to rotate it, hover a project to see its nearest neighbours, click to open it.</p></div>
+  <div class="lab-head grid"><span class="label">(03) Embedding space</span><p class="lab-note">Each project is embedded by its themes and skills, then reduced to three dimensions. Projects that share more sit closer. When the model answers, the projects it used light up here. Drag to rotate, hover for nearest neighbours, click to open.</p></div>
   <div class="space">
     <svg id="links" aria-hidden="true"></svg>
     <div class="cards" id="cards">{"".join(f'<a class="pcard" data-id="{p["id"]}" href="{data[p["id"]]["href"]}"{"" if p.get("case") else " target=_blank rel=noopener"} data-cursor="Open">{poster(p, label=False)}<span class="pn">{E(p["n"])}</span></a>' for p in PROJECTS)}</div>
@@ -605,6 +670,7 @@ def lab():
     <li><span class="mono">ckpt 04</span><b>WWDC26</b><span>Fragments, Swift Student Challenge</span></li>
     <li><span class="mono">ckpt 05</span><b>Graph Hacks 2026</b><span>Hound, with Team Musketeer</span></li>
     <li><span class="mono">ckpt 06</span><b>IndeHub 2026</b><span>The Room</span></li>
+    <li><span class="mono">ckpt 07</span><b>Innodata 2026</b><span>Hallmark, solo</span></li>
     <li><span class="mono">next</span><b>GSoC + research</b><span>Still training</span></li>
   </ol>
 </section>
@@ -614,22 +680,10 @@ def lab():
   <div class="mcard">{card_rows}</div>
 </section>
 
-<section class="lab-sec wrap" id="infer">
-  <div class="lab-head grid"><span class="label">(06) Inference</span><p class="lab-note">Ask it something. Answers stream token by token, shaded by confidence. It's a lookup table pretending to be an LLM, and it knows it.</p></div>
-  <div class="infer">
-    <form id="ask" class="ask" autocomplete="off"><label class="sr" for="q">Ask mnv.model</label><input id="q" placeholder="Ask about Hound, LUME, skills, what's next…"><button class="btn" type="submit">Generate <span class="arr">↗</span></button></form>
-    <div class="ask-row"><div class="chips">
-      <button class="chip mono" type="button" data-q="What is Hound?">What is Hound?</button><button class="chip mono" type="button" data-q="What is LUME?">What is LUME?</button>
-      <button class="chip mono" type="button" data-q="What are you up to right now?">Right now?</button><button class="chip mono" type="button" data-q="What's your stack?">Stack?</button>
-      <button class="chip mono" type="button" data-q="Can we collaborate?">Collaborate?</button></div>
-      <div class="views mono" role="group" aria-label="Language"><button type="button" data-lang="en" class="on">English</button><button type="button" data-lang="hi">Hinglish</button></div></div>
-    <p class="out" id="out" aria-live="polite"></p>
-    <span class="label mono num" id="outStat">tokens 0 · mean p 0.00</span>
-  </div>
-</section>
+
 {footer(pre)}'''
     write('model/index.html', shell('MANAV-1 · Lab', 'MANAV-1, a small language model trained on Manav: predict what he builds, explore his projects in embedding space, and read the model card.', body, pre, 'p-lab'))
 
 if __name__ == '__main__':
-    home(); work_index(); about(); contact(); lab()
+    knowledge(); home(); work_index(); about(); contact(); lab()
     for i, p in enumerate(CASES): case(p, CASES[(i + 1) % len(CASES)])
