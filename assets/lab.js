@@ -4,13 +4,15 @@
    and the embedding space lights up the projects it used. window.mnvLab(scope, app). */
 window.mnvLab = (s, app) => {
 const $ = (q, r = app) => r.querySelector(q), $$ = (q, r = app) => [...r.querySelectorAll(q)];
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const host = $('[data-lab]'); if (!host) return;
 const P = JSON.parse(host.dataset.lab);
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const inView = el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
+// colours and fonts follow the page's stylesheet (--lab-hot, --lab-ink), so any design can reuse the Lab
+const CS = getComputedStyle(host), HOT = CS.getPropertyValue('--lab-hot').trim() || '#ff3d17', INK = CS.getPropertyValue('--lab-ink').trim() || '#111214', MID = CS.getPropertyValue('--lab-mid').trim() || '#6b6e75';
 
 /* ===================== the model: a hand-written tree of tokens with logits ===================== */
 const T = (t, l, c, end) => ({ t, l, c: c || [], end });
@@ -56,7 +58,7 @@ function drawConf() {
   const W = conf.clientWidth || 300, H = 56; conf.setAttribute('viewBox', `0 0 ${W} ${H}`);
   if (!ps.length) { conf.innerHTML = ''; confStat.textContent = '–'; return; }
   const n = Math.max(ps.length, 24), bw = W / n;
-  conf.innerHTML = ps.map((p, i) => `<rect x="${(i * bw).toFixed(1)}" y="${(H - p * H).toFixed(1)}" width="${Math.max(1, bw - 1).toFixed(1)}" height="${(p * H).toFixed(1)}" fill="${p > .8 ? '#111214' : p > .5 ? '#6b6e75' : '#ff3d17'}"/>`).join('');
+  conf.innerHTML = ps.map((p, i) => `<rect x="${(i * bw).toFixed(1)}" y="${(H - p * H).toFixed(1)}" width="${Math.max(1, bw - 1).toFixed(1)}" height="${(p * H).toFixed(1)}" fill="${p > .8 ? INK : p > .5 ? MID : HOT}"/>`).join('');
   confStat.textContent = `${ps.length} tokens · mean p ${(ps.reduce((a, b) => a + b, 0) / ps.length).toFixed(2)}`;
 }
 function showNext(alts, chosen) {
@@ -193,7 +195,8 @@ const svg = $('#tree');
 const phrases = []; ROOT.c.forEach(cat => cat.c.forEach(ph => phrases.push(ph)));
 const NS = 'http://www.w3.org/2000/svg';
 const measureCtx = document.createElement('canvas').getContext('2d');
-const tw = (t, font) => { measureCtx.font = font; return measureCtx.measureText(t).width; };
+const fontOf = cls => { const t = document.createElementNS('http://www.w3.org/2000/svg', 'text'); t.setAttribute('class', cls); svg.append(t); const c = getComputedStyle(t), f = `${c.fontStyle} ${c.fontWeight} ${c.fontSize} ${c.fontFamily}`; t.remove(); return f; };
+const tw = (t, font) => { measureCtx.font = fontOf(font); return measureCtx.measureText(t).width; };
 function drawTree() {
   const narrow = svg.parentElement.clientWidth < 900;
   const W = Math.max(svg.parentElement.clientWidth, 940), rowH = 36, H = phrases.length * rowH + 24;
@@ -203,22 +206,22 @@ function drawTree() {
   ROOT.c.forEach(cat => cat.y = cat.c.reduce((a, k) => a + k.y, 0) / cat.c.length);
   ROOT.y = ROOT.c.reduce((a, k) => a + k.y, 0) / ROOT.c.length;
   const onPath = new Set(path), rootPs = probs(ROOT, temp);
-  const curve = (ax, ay, bx, by, w, hot, op) => `<path d="M${ax} ${ay} C${(ax + bx) / 2} ${ay} ${(ax + bx) / 2} ${by} ${bx} ${by}" fill="none" stroke="${hot ? '#ff3d17' : '#111214'}" stroke-opacity="${hot ? 1 : op}" stroke-width="${w}"/>`;
+  const curve = (ax, ay, bx, by, w, hot, op) => `<path d="M${ax} ${ay} C${(ax + bx) / 2} ${ay} ${(ax + bx) / 2} ${by} ${bx} ${by}" fill="none" stroke="${hot ? HOT : INK}" stroke-opacity="${hot ? 1 : op}" stroke-width="${w}"/>`;
   let h = '';
-  const rw = tw(ROOT.t, '700 19px Archivo, Arial') + 14;
+  const rw = tw(ROOT.t, 'tr') + 14;
   ROOT.c.forEach((cat, ci) => {
     const catHot = onPath.has(cat), cps = probs(cat, temp);
     h += curve(x0 + rw, ROOT.y, x1 - 8, cat.y, (catHot ? 2.5 : 1) + rootPs[ci] * 9, catHot, .15 + rootPs[ci] * .5);
-    const cw = tw(cat.t.trim(), '600 15px Archivo, Arial') + 14;
+    const cw = tw(cat.t.trim(), 'tc') + 14;
     cat.c.forEach((ph, pi) => {
       const hot = catHot && onPath.has(ph), jp = rootPs[ci] * cps[pi];
       h += curve(x1 + cw, cat.y, x2 - 8, ph.y, (hot ? 2.5 : 1) + Math.sqrt(jp) * 8, hot, .15 + Math.sqrt(jp) * .55);
       const end = ph.end ? ph : ph.c[0], pr = P[end.end], text = (ph.end ? ph.t : ph.t + end.t).trim();   // a phrase can be the ending itself
-      const pw = tw(text, '500 14px Archivo, Arial');
+      const pw = tw(text, 'tn');
       h += `<text x="${x2}" y="${ph.y + 5}" class="tn${hot ? ' hot' : ''}">${esc(text)}</text>`;
-      h += `<line x1="${x2 + pw + 10}" y1="${ph.y}" x2="${x3 - 10}" y2="${ph.y}" stroke="${hot ? '#ff3d17' : '#111214'}" stroke-opacity="${hot ? 1 : .18}" stroke-dasharray="${hot ? '0' : '2 5'}" stroke-width="${hot ? 2 : 1}"/>`;
-      const lw = tw(pr.n.toUpperCase(), '500 11px "IBM Plex Mono", monospace') + 26;
-      h += `<a href="${pr.href}" class="tl"${pr.case ? '' : ' target="_blank" rel="noopener"'}><rect x="${x3}" y="${ph.y - 12}" width="${lw}" height="24" rx="12" fill="${pr.pc}" stroke="${hot ? '#ff3d17' : 'rgba(17,18,20,.2)'}" stroke-width="${hot ? 2 : 1}"/><text x="${x3 + 13}" y="${ph.y + 4}" class="tp" fill="${pr.pf}">${esc(pr.n.toUpperCase())}</text></a>`;
+      h += `<line x1="${x2 + pw + 10}" y1="${ph.y}" x2="${x3 - 10}" y2="${ph.y}" stroke="${hot ? HOT : INK}" stroke-opacity="${hot ? 1 : .18}" stroke-dasharray="${hot ? '0' : '2 5'}" stroke-width="${hot ? 2 : 1}"/>`;
+      const lw = tw(pr.n.toUpperCase(), 'tp') + 26;
+      h += `<a href="${pr.href}" class="tl"${pr.case ? '' : ' target="_blank" rel="noopener"'}><rect x="${x3}" y="${ph.y - 12}" width="${lw}" height="24" rx="12" fill="${pr.pc}" stroke="${hot ? HOT : INK}" stroke-opacity="${hot ? 1 : .2}" stroke-width="${hot ? 2 : 1}"/><text x="${x3 + 13}" y="${ph.y + 4}" class="tp" fill="${pr.pf}">${esc(pr.n.toUpperCase())}</text></a>`;
     });
     h += `<text x="${x1}" y="${cat.y + 5}" class="tc${catHot ? ' hot' : ''}">${esc(cat.t.trim())}</text>`;
   });
@@ -227,53 +230,125 @@ function drawTree() {
 }
 s.on(window, 'resize', drawTree);
 
-/* ===================== (03) embedding space: every project as a poster card in 3D ===================== */
-const space = $('.space'), links = $('#links'), cardsEl = $$('.pcard'), info = $('#sCard');
-const items = cardsEl.map(el => ({ el, id: el.dataset.id, ...P[el.dataset.id], v: P[el.dataset.id].xyz }));
-const nearest = it => items.filter(o => o !== it).map(o => ({ o, d: Math.hypot(...o.v.map((x, i) => x - it.v[i])) })).sort((a, b) => a.d - b.d).slice(0, 3).map(x => x.o);
-items.forEach(it => it.nn = nearest(it));
-let SW = 0, SH = 0, yaw = .5, pitch = -.25, spin = RM ? 0 : .0018, drag = null, hot = null, seen = false, moved = false, focus = new Set(), focusT = 0;
-const focusOn = ids => { focus = new Set(ids.filter(id => P[id])); focusT = performance.now() + 9000; };
-const ssize = () => { const r = space.getBoundingClientRect(); SW = r.width; SH = r.height; links.setAttribute('viewBox', `0 0 ${SW} ${SH}`); };
+/* ===================== (03) embedding space: a 3D galaxy of projects, standing on a floor ===================== */
+const space = $('.space'), links = $('#links'), floor = $('#floor'), fx = floor.getContext('2d'), cardsEl = $$('.pcard'), info = $('#sCard'), sOpen = $('#sOpen');
+const THEMES = Object.fromEntries($$('.sp-th').map(b => [b.dataset.th, b.textContent]));
+const RAW = cardsEl.map(el => P[el.dataset.id].xyz), EXT = Math.max(...RAW.flat().map(Math.abs)) || 1;   // normalise so the scene fits
+const items = cardsEl.map((el, i) => ({ el, id: el.dataset.id, ...P[el.dataset.id], v: RAW[i].map(x => x / EXT) }));
+const dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+items.forEach(it => it.nn = items.filter(o => o !== it).sort((a, b) => dist3(a.v, it.v) - dist3(b.v, it.v)).slice(0, 3));
+const FLOOR = Math.max(...items.map(it => it.v[1])) + .3;
+const clusters = Object.keys(THEMES).map(t => { const m = items.filter(it => (it.th || []).includes(t)); if (!m.length) return null;
+  const c = [0, 1, 2].map(k => m.reduce((a, it) => a + it.v[k], 0) / m.length); return { t, n: THEMES[t], c, m }; }).filter(Boolean);
+const cam = { yaw: .6, pitch: -.38, zoom: 1, t: [0, 0, 0] }, goal = { yaw: .6, pitch: -.38, zoom: 1, t: [0, 0, 0] };
+let SW = 0, SH = 0, D = Math.min(2, devicePixelRatio || 1), drag = null, hot = null, sel = null, theme = null, seen = false, moved = false, focus = new Set(), focusT = 0, tour = null, idleT = 0, pinch = null;
+const ssize = () => { const r = space.getBoundingClientRect(); SW = r.width; SH = r.height; links.setAttribute('viewBox', `0 0 ${SW} ${SH}`); floor.width = SW * D; floor.height = SH * D; floor.style.width = SW + 'px'; floor.style.height = SH + 'px'; fx.setTransform(D, 0, 0, D, 0, 0); };
 ssize(); s.on(window, 'resize', ssize);
 s.io(es => seen = es[0].isIntersecting).observe(space);
 const project = v => {
-  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-  const x = v[0] * cy - v[2] * sy, z = v[0] * sy + v[2] * cy, y2 = v[1] * cp - z * sp, z2 = v[1] * sp + z * cp;
-  const f = 1 / (1 + z2 * .32), sc = Math.min(SW * .46, SH * .42);
-  return { x: SW / 2 + x * sc * f, y: SH / 2 + y2 * sc * f, z: z2, f };
+  const x0 = v[0] - cam.t[0], y0 = v[1] - cam.t[1], z0 = v[2] - cam.t[2];
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const x = x0 * cy - z0 * sy, z = x0 * sy + z0 * cy, y = y0 * cp - z * sp, zz = y0 * sp + z * cp;
+  const f = 3.2 / (3.2 + zz * cam.zoom), sc = Math.min(SW * .36, SH * .34) * cam.zoom;
+  return { x: SW / 2 + x * sc * f, y: SH / 2 + y * sc * f, z: zz, f, vis: 3.2 + zz * cam.zoom > .4 };
 };
-s.on(space, 'pointerdown', e => { drag = { x: e.clientX, y: e.clientY, yaw, pitch }; moved = false; });
-s.on(window, 'pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 4) moved = true;
-  yaw = drag.yaw + dx * .007; pitch = clamp(drag.pitch + dy * .005, -1.1, 1.1); });
+const stopTour = () => { if (tour) { clearInterval(tour); tour = null; $('#spTour').textContent = '▶ Tour'; $('#spTour').classList.remove('on'); } };
+const select = it => {
+  sel = it; theme = null; $$('.sp-th').forEach(b => b.classList.remove('on'));
+  if (it) { goal.t = it.v.slice(); goal.zoom = 1.9; sOpen.href = it.href; it.case ? sOpen.removeAttribute('target') : sOpen.setAttribute('target', '_blank'); }
+  else { goal.t = [0, 0, 0]; goal.zoom = 1; }
+};
+const flyTheme = t => { stopTour(); const c = clusters.find(k => k.t === t); if (!c) return;
+  if (theme === t) { theme = null; select(null); $$('.sp-th').forEach(b => b.classList.remove('on')); return; }
+  sel = null; theme = t; goal.t = c.c.slice(); goal.zoom = 1.45; $$('.sp-th').forEach(b => b.classList.toggle('on', b.dataset.th === t)); };
+const focusOn = ids => { focus = new Set(ids.filter(id => P[id])); focusT = performance.now() + 9000; const one = items.find(it => it.id === ids[0]); if (one && !drag) { stopTour(); select(one); idleT = performance.now(); } };
+// orbit, pinch, zoom
+s.on(space, 'pointerdown', e => { if (e.target.closest('.sp-bar, .sp-legend, .space-card')) return; drag = { x: e.clientX, y: e.clientY, yaw: goal.yaw, pitch: goal.pitch }; moved = false; stopTour(); });
+s.on(window, 'pointermove', e => { if (!drag || pinch) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 4) moved = true;
+  goal.yaw = drag.yaw + dx * .008; goal.pitch = clamp(drag.pitch + dy * .006, -1.25, .35); });
 s.on(window, 'pointerup', () => { drag = null; });
+s.on(space, 'click', e => { if (moved || e.target.closest('.pcard, .sp-bar, .sp-legend, .space-card')) return; select(null); theme = null; $$('.sp-th').forEach(b => b.classList.remove('on')); });
+s.on(space, 'wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); goal.zoom = clamp(goal.zoom * Math.exp(-e.deltaY * .01), .6, 3.2); }, { passive: false });
+s.on(space, 'touchstart', e => { if (e.touches.length === 2) { pinch = { d: Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY), z: goal.zoom }; drag = null; } }, { passive: true });
+s.on(space, 'touchmove', e => { if (pinch && e.touches.length === 2) { const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); goal.zoom = clamp(pinch.z * d / pinch.d, .6, 3.2); } }, { passive: true });
+s.on(space, 'touchend', () => { pinch = null; });
+s.on($('#spIn'), 'click', () => goal.zoom = clamp(goal.zoom * 1.3, .6, 3.2));
+s.on($('#spOut'), 'click', () => goal.zoom = clamp(goal.zoom / 1.3, .6, 3.2));
+s.on($('#spReset'), 'click', () => { stopTour(); select(null); goal.yaw = .6; goal.pitch = -.38; });
+s.on($('#spTour'), 'click', () => {
+  if (tour) { stopTour(); return; }
+  const order = items.slice().sort((a, b) => (b.case - a.case)); let k = 0;
+  const step = () => { select(order[k++ % order.length]); goal.yaw += .5; };
+  step(); tour = setInterval(step, 3400); $('#spTour').textContent = '■ Stop'; $('#spTour').classList.add('on');
+});
+$$('.sp-th').forEach(b => s.on(b, 'click', () => flyTheme(b.dataset.th)));
 cardsEl.forEach((el, i) => {
-  s.on(el, 'click', e => { if (moved) { e.preventDefault(); e.stopImmediatePropagation(); moved = false; } }, { capture: true });
-  s.on(el, 'pointerenter', () => { hot = items[i]; });
+  // first tap flies to the project; a second tap on the selected one opens it
+  s.on(el, 'click', e => { if (moved) { e.preventDefault(); e.stopImmediatePropagation(); moved = false; return; }
+    if (sel !== items[i]) { e.preventDefault(); stopTour(); select(items[i]); } }, { capture: true });
+  s.on(el, 'pointerenter', e => { if (e.pointerType === 'mouse') hot = items[i]; });
   s.on(el, 'pointerleave', () => { if (hot === items[i]) hot = null; });
   s.on(el, 'dragstart', e => e.preventDefault());
 });
-s.tick(() => {
-  if (!seen || !SW) return;
-  if (!drag && !hot) yaw += spin;
-  const pos = items.map(it => ({ it, q: project(it.v) }));
-  pos.sort((a, b) => b.q.z - a.q.z).forEach(({ it, q }, k) => {
-    const lit = !hot && focus.has(it.id) && performance.now() < focusT;
-    const sc = q.f * (hot === it ? 1.18 : lit ? 1.14 : 1), dim = hot ? hot !== it && !hot.nn.includes(it) : focus.size && performance.now() < focusT && !lit;
-    it.el.classList.toggle('lit', lit);
-    it.q = q;
-    it.el.style.transform = `translate3d(${q.x}px, ${q.y}px, 0) translate(-50%, -50%) scale(${sc.toFixed(3)})`;
-    it.el.style.zIndex = hot === it ? 999 : k + 1;
-    it.el.style.opacity = dim ? .28 : clamp(1.15 - q.z * .45, .45, 1);
+s.on(window, 'keydown', e => { if (!seen || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; if (e.key === 'Escape') select(null); });
+function drawFloor(now) {
+  fx.clearRect(0, 0, SW, SH);
+  // floor grid
+  const G = 1.3, step = .26;
+  fx.lineWidth = 1;
+  for (let a = -G; a <= G + 1e-6; a += step) {
+    [[[a, FLOOR, -G], [a, FLOOR, G]], [[-G, FLOOR, a], [G, FLOOR, a]]].forEach(([p0, p1]) => {
+      const q0 = project(p0), q1 = project(p1); if (!q0.vis || !q1.vis) return;
+      fx.strokeStyle = INK; fx.globalAlpha = .18 * clamp((q0.f + q1.f) / 2, .3, 1.3); fx.beginPath(); fx.moveTo(q0.x, q0.y); fx.lineTo(q1.x, q1.y); fx.stroke();
+    });
+  }
+  // axes from the origin, so the three dimensions are visible
+  const o = project([0, FLOOR, 0]);
+  [[[.7, FLOOR, 0], 'x'], [[0, FLOOR, .7], 'z'], [[0, FLOOR - .7, 0], 'y']].forEach(([p, n]) => { const q = project(p); fx.globalAlpha = .45; fx.strokeStyle = INK; fx.beginPath(); fx.moveTo(o.x, o.y); fx.lineTo(q.x, q.y); fx.stroke(); });
+  // theme clusters: a ring on the floor and a floating label
+  clusters.forEach(c => {
+    const on = theme === c.t, g = project([c.c[0], FLOOR, c.c[2]]), top = project([c.c[0], c.c[1] - .3, c.c[2]]);
+    fx.globalAlpha = on ? .9 : .28; fx.strokeStyle = on ? HOT : INK; fx.lineWidth = on ? 2 : 1;
+    fx.beginPath(); fx.ellipse(g.x, g.y, 40 * g.f * cam.zoom, 40 * g.f * cam.zoom * Math.abs(Math.sin(cam.pitch)) + 2, 0, 0, Math.PI * 2); fx.stroke();
+    fx.globalAlpha = on ? 1 : .55; fx.fillStyle = on ? HOT : INK; fx.font = `500 ${Math.round(11 * clamp(top.f, .8, 1.4))}px ${getComputedStyle(space).fontFamily}`; fx.textAlign = 'center';
+    fx.fillText(c.n.toUpperCase(), top.x, top.y);
   });
+  // stems and shadows: each project stands above the floor
+  items.forEach(it => {
+    const q = it.q, g = project([it.v[0], FLOOR, it.v[2]]); if (!q || !g.vis) return;
+    const on = sel === it || hot === it || (theme && (it.th || []).includes(theme));
+    fx.globalAlpha = on ? .85 : .25; fx.strokeStyle = on ? HOT : INK; fx.lineWidth = on ? 1.6 : 1; fx.setLineDash(on ? [] : [3, 3]);
+    fx.beginPath(); fx.moveTo(q.x, q.y); fx.lineTo(g.x, g.y); fx.stroke(); fx.setLineDash([]);
+    fx.globalAlpha = on ? .5 : .16; fx.fillStyle = on ? HOT : INK; fx.beginPath(); fx.ellipse(g.x, g.y, 14 * g.f * cam.zoom, 4 * g.f * cam.zoom, 0, 0, Math.PI * 2); fx.fill();
+  });
+  fx.globalAlpha = 1;
+}
+s.tick(now => {
+  if (!seen || !SW) return;
+  if (!drag && !sel && !theme && !hot && !tour && now - idleT > 1500 && !RM) goal.yaw += .0016;
+  const k = RM ? 1 : .085;
+  cam.yaw = lerp(cam.yaw, goal.yaw, k); cam.pitch = lerp(cam.pitch, goal.pitch, k); cam.zoom = lerp(cam.zoom, goal.zoom, k); cam.t = cam.t.map((v, i) => lerp(v, goal.t[i], k));
+  const live = performance.now() < focusT, act = hot || sel;
+  items.map(it => (it.q = project(it.v), it)).sort((a, b) => b.q.z - a.q.z).forEach((it, z) => {
+    const q = it.q, lit = (live && focus.has(it.id)) || sel === it || (theme && (it.th || []).includes(theme));
+    const dim = act ? act !== it && !act.nn.includes(it) : theme ? !lit : live && focus.size ? !lit : false;
+    const sc = Math.min(1.6, q.f * (hot === it ? 1.15 : sel === it ? 1.25 : 1) * clamp(cam.zoom, .85, 1.2));
+    it.el.classList.toggle('lit', !!lit);
+    it.el.style.transform = `translate3d(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px, 0) translate(-50%, -100%) scale(${sc.toFixed(3)})`;
+    it.el.style.zIndex = sel === it || hot === it ? 999 : z + 1;
+    it.el.style.opacity = !q.vis ? 0 : dim ? .22 : clamp(1.2 - q.z * .35, .35, 1);
+    it.el.style.visibility = q.vis ? '' : 'hidden';
+  });
+  drawFloor(now);
   let l = '';
-  items.forEach(it => { const o = it.nn[0]; l += `<line x1="${it.q.x}" y1="${it.q.y}" x2="${o.q.x}" y2="${o.q.y}" stroke="#111214" stroke-opacity=".14"/>`; });
-  if (!hot && focus.size > 1 && performance.now() < focusT) { const f = items.filter(i => focus.has(i.id)); f.forEach((a, i) => f.slice(i + 1).forEach(b => { l += `<line x1="${a.q.x}" y1="${a.q.y}" x2="${b.q.x}" y2="${b.q.y}" stroke="#ff3d17" stroke-width="2"/>`; })); }
-  if (hot) hot.nn.forEach(o => { l += `<line x1="${hot.q.x}" y1="${hot.q.y}" x2="${o.q.x}" y2="${o.q.y}" stroke="#ff3d17" stroke-width="2" stroke-dasharray="6 5"/>`; });
+  const nnOf = hot || sel;
+  if (nnOf) nnOf.nn.forEach(o => { l += `<line x1="${nnOf.q.x}" y1="${nnOf.q.y}" x2="${o.q.x}" y2="${o.q.y}" stroke="${HOT}" stroke-width="2" stroke-dasharray="6 5"/>`; });
+  else if (live && focus.size > 1) { const f = items.filter(i => focus.has(i.id)); f.forEach((a, i) => f.slice(i + 1).forEach(b => { l += `<line x1="${a.q.x}" y1="${a.q.y}" x2="${b.q.x}" y2="${b.q.y}" stroke="${HOT}" stroke-width="2"/>`; })); }
   links.innerHTML = l;
-  if (hot) {
-    info.hidden = false; $('b', info).textContent = hot.n; $('.t', info).textContent = hot.tag; $('p', info).textContent = hot.what;
-    $('.nn', info).textContent = 'Nearest: ' + hot.nn.map(o => o.n).join(', ');
+  const show = hot || sel;
+  if (show) {
+    info.hidden = false; $('b', info).textContent = show.n; $('.t', info).textContent = show.tag; $('p', info).textContent = show.what;
+    $('.nn', info).textContent = 'Nearest: ' + show.nn.map(o => o.n).join(', '); sOpen.hidden = show !== sel;
   } else info.hidden = true;
 });
 
@@ -287,12 +362,12 @@ function drawLoss() {
   let d = '', R = 3;
   for (let x = pad; x <= W2 - pad; x += 4) { R = (R * 16807) % 2147483647; const y = L(x) + Math.sin(x * .09) * 6 * (1 - (x - pad) / W2) + ((R / 2147483647) - .5) * 5; d += (d ? ' L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); }
   let grid = '';
-  for (let i = 0; i <= 4; i++) { const y = pad + (H2 - pad * 2) * i / 4; grid += `<line x1="${pad}" x2="${W2 - pad}" y1="${y}" y2="${y}" stroke="rgba(17,18,20,.1)"/>`; }
+  for (let i = 0; i <= 4; i++) { const y = pad + (H2 - pad * 2) * i / 4; grid += `<line x1="${pad}" x2="${W2 - pad}" y1="${y}" y2="${y}" stroke="${INK}" stroke-opacity=".1"/>`; }
   marks = ck.map((_, i) => ({ x: xs(i), y: L(xs(i)) }));
   const flip = y => y;   // y grows downward, so the curve starts high and falls as the run goes on
   loss.innerHTML = grid + `<text x="${pad}" y="16" class="ax">loss</text><text x="${W2 - pad}" y="${H2 - 6}" class="ax" text-anchor="end">steps →</text>`
-    + `<path id="lp" d="${d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (m, x, y) => x + ' ' + flip(+y).toFixed(1))}" fill="none" stroke="#111214" stroke-width="2"/>`
-    + marks.map((m, i) => `<g class="mk" data-i="${i}"><line x1="${m.x}" x2="${m.x}" y1="${pad}" y2="${H2 - pad}" stroke="rgba(17,18,20,.15)" stroke-dasharray="3 4"/><circle cx="${m.x}" cy="${flip(m.y)}" r="5"/><text x="${m.x + 8}" y="${flip(m.y) - 10}" class="ax">${i < n - 1 ? String(i + 1).padStart(2, '0') : 'next'}</text></g>`).join('');
+    + `<path id="lp" d="${d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (m, x, y) => x + ' ' + flip(+y).toFixed(1))}" fill="none" stroke="${INK}" stroke-width="2"/>`
+    + marks.map((m, i) => `<g class="mk" data-i="${i}"><line x1="${m.x}" x2="${m.x}" y1="${pad}" y2="${H2 - pad}" stroke="${INK}" stroke-opacity=".15" stroke-dasharray="3 4"/><circle cx="${m.x}" cy="${flip(m.y)}" r="5"/><text x="${m.x + 8}" y="${flip(m.y) - 10}" class="ax">${i < n - 1 ? String(i + 1).padStart(2, '0') : 'next'}</text></g>`).join('');
   lossPath = loss.querySelector('#lp'); lossLen = lossPath.getTotalLength();
   lossPath.style.strokeDasharray = lossLen; lossPath.style.strokeDashoffset = RM ? 0 : lossLen;
 }

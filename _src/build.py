@@ -585,11 +585,12 @@ def knowledge():
     open(os.path.join(ROOT, 'assets/kb.json'), 'w').write(json.dumps(data, ensure_ascii=False, separators=(',', ':')))
     print('wrote assets/kb.json', len(chunks), 'chunks')
 
-def lab():
+def lab_body(pre='../', art=None, asset_pre=None):
     import json
-    pre = '../'
+    art = art or (lambda p: poster(p, label=False))
+    ap = asset_pre or pre
     pts = embed3d()
-    data = {p['id']: dict(n=p['n'], tag=p['tag'], what=p['what'], pc=p['pc'], pf=p['pf'],
+    data = {p['id']: dict(n=p['n'], tag=p['tag'], what=p['what'], pc=p['pc'], pf=p['pf'], th=p['th'],
                           href=(f'{pre}work/{p["id"]}.html' if p.get('case') else p['links'][0][1]), case=bool(p.get('case')), xyz=pts[i])
             for i, p in enumerate(PROJECTS)}
     card = [
@@ -618,7 +619,7 @@ def lab():
   </div>
 </section>
 
-<section class="lab-sec wrap" id="talk" data-lab="{E(json.dumps(data))}" data-lab-src="{pre}assets/lab.js?v={VER("assets/lab.js")}" data-brain-src="{pre}assets/brain.js?v={VER("assets/brain.js")}" data-kb="{pre}assets/kb.json?v={VER("assets/kb.json")}">
+<section class="lab-sec wrap" id="talk" data-lab="{E(json.dumps(data))}" data-lab-src="{ap}assets/lab.js?v={VER("assets/lab.js")}" data-brain-src="{ap}assets/brain.js?v={VER("assets/brain.js")}" data-kb="{ap}assets/kb.json?v={VER("assets/kb.json")}">
   <div class="lab-head grid"><span class="label">(01) Talk to it</span><p class="lab-note">Ask anything. The core model answers instantly from what it knows about Manav. Switch on the full brain and a real small language model runs on your device, so it can answer anything at all. The panel on the right shows what the model is doing while it writes.</p></div>
   <div class="console">
     <div class="conv">
@@ -651,12 +652,15 @@ def lab():
 </section>
 
 <section class="lab-sec wrap" id="space">
-  <div class="lab-head grid"><span class="label">(03) Embedding space</span><p class="lab-note">Each project is embedded by its themes and skills, then reduced to three dimensions. Projects that share more sit closer. When the model answers, the projects it used light up here. Drag to rotate, hover for nearest neighbours, click to open.</p></div>
-  <div class="space">
+  <div class="lab-head grid"><span class="label">(03) Embedding space</span><p class="lab-note">Each project is embedded by its themes and skills, then reduced to three dimensions. Projects that share more sit closer. Every project stands on its own stem above the floor, so you can read its depth. Tap one to fly to it, pick a theme to visit its cluster, or press Tour. When the model answers above, the camera flies to what it talked about.</p></div>
+  <div class="space" id="spaceBox">
+    <canvas id="floor" aria-hidden="true"></canvas>
     <svg id="links" aria-hidden="true"></svg>
-    <div class="cards" id="cards">{"".join(f'<a class="pcard" data-id="{p["id"]}" href="{data[p["id"]]["href"]}"{"" if p.get("case") else " target=_blank rel=noopener"} data-cursor="Open">{poster(p, label=False)}<span class="pn">{E(p["n"])}</span></a>' for p in PROJECTS)}</div>
-    <div class="space-card mono" id="sCard" hidden><b></b><span class="t"></span><p></p><span class="nn"></span></div>
-    <span class="space-hint mono label">Drag to rotate · each card is a project</span>
+    <div class="cards" id="cards">{"".join(f'<a class="pcard" data-id="{p["id"]}" href="{data[p["id"]]["href"]}"{"" if p.get("case") else " target=_blank rel=noopener"} data-cursor="Open">{art(p)}<span class="pn">{E(p["n"])}</span></a>' for p in PROJECTS)}</div>
+    <div class="space-card mono" id="sCard" hidden><b></b><span class="t"></span><p></p><span class="nn"></span><a class="btn" id="sOpen" href="#">Open project <span class="arr">↗</span></a></div>
+    <div class="sp-legend" role="group" aria-label="Fly to a theme">{"".join(f'<button class="sp-th mono" type="button" data-th="{t}">{E(n)}</button>' for t, n in THEMES.items())}</div>
+    <div class="sp-bar" role="toolbar" aria-label="Space controls"><button class="sp-b mono" id="spTour" type="button">▶ Tour</button><button class="sp-b mono" id="spReset" type="button">Reset</button><button class="sp-b sq mono" id="spIn" type="button" aria-label="Zoom in">+</button><button class="sp-b sq mono" id="spOut" type="button" aria-label="Zoom out">−</button></div>
+    <span class="space-hint mono label">Drag to orbit · pinch or +/− to zoom · tap a project</span>
   </div>
 </section>
 
@@ -682,6 +686,11 @@ def lab():
 
 
 {footer(pre)}'''
+    return body
+
+def lab():
+    pre = '../'
+    body = lab_body(pre)
     write('model/index.html', shell('MANAV-1 · Lab', 'MANAV-1, a small language model trained on Manav: predict what he builds, explore his projects in embedding space, and read the model card.', body, pre, 'p-lab'))
 
 if __name__ == '__main__':
