@@ -16,7 +16,7 @@ SKILLS = {
     'agents': 'LLM agents + MCP', 'graphs': 'Graphs + Cypher', 'python': 'Python', 'web': 'Web + backend',
     'swift': 'Swift + SwiftUI', 'ar': 'ARKit + RealityKit', 'ondevice': 'On-device ML', 'kotlin': 'Kotlin + Android',
 }
-THEMES = {'agents': 'Agents', 'money': 'Money + risk', 'memory': 'Memory', 'care': 'Care', 'campus': 'Campus', 'learning': 'Learning'}
+THEMES = {'agents': 'Agents', 'money': 'Money + risk', 'memory': 'Memory', 'care': 'Care', 'campus': 'Campus', 'learning': 'Learning', 'oss': 'Open source'}
 
 # pc = poster colour, pf = text on it, k = poster drawing, case = has its own page
 PROJECTS = [
@@ -29,6 +29,20 @@ PROJECTS = [
          memory='Every case, analyst lesson and playbook is kept as a node in the graph, attached to the same people and accounts as the transactions. Remembering is just following the graph.',
          stack='Python · FastAPI · FalkorDB · Cypher · MCP · React + Cytoscape',
          links=[('Code', GH('hound-aml')), ('Live demo', 'https://hound-99l2.onrender.com')]),
+    dict(id='hallmark', n='Hallmark', pc='#111214', pf='#ebecee', k='checks', case=True, th=['agents', 'learning'], sk=['python', 'agents'],
+         tag='Innodata AI Hackathon 2026', team='Solo entry',
+         line='A factory for coding tasks that AI agents cannot cheat.',
+         what='A reusable pipeline that takes a starter repository at a pinned commit and produces Harbor task packages for new-feature work. Every task ships with evidence that it is valid.',
+         why='A benchmark task is only useful if it can be solved and cannot be gamed. Hallmark proves both for every task: nop scores 0.0, the reference solution scores 1.0, mutation testing passes, and the verifier cannot be reward-hacked by editing the tests.',
+         proof='On pallets/click 8.5.1, all 5 tasks passed every gate. Oracle scored 1.0 on three attempts each, the tests caught 61 of 62 real mutants, click\'s 2,434 existing tests stayed green, and all 7 tamper probes scored 0.0. About $1.40 of model cost per validated task.',
+         stack='Python · Harbor 0.25 · pytest · mutation testing · GitHub Actions',
+         links=[('Code', GH('hallmark-tasks')), ('Walkthrough video', 'https://manav-mnv.github.io/hallmark-tasks/video.html')]),
+    dict(id='mobby', n='Mobby', pc='#3dd6c6', pf='#111214', k='notch', case=True, th=['oss'], sk=['swift'],
+         tag='Open source · macOS', line='Your Mac\'s notch, playing your music with synced lyrics.',
+         what='A free, open-source, privacy-first macOS utility that turns the notch into a music player with synced lyrics and a lock-screen widget. Built with Swift, SwiftUI and AppKit.',
+         why='Notch apps usually want a login or scrape your Spotify cookie. Mobby has zero login and zero telemetry; its only outbound calls go to the open LRCLIB lyrics service.',
+         proof='It finds the physical notch and morphs into a floating capsule on notchless Macs and external displays. Lyrics resolve through a 5-stage pipeline with a disk cache, and a single next-line timer keeps idle CPU near zero. On macOS 26 it uses Liquid Glass, with a clean fallback on macOS 14 and 15.',
+         stack='Swift · SwiftUI · AppKit · LRCLIB · GPL-3.0', links=[('Code', GH('mobby-macos'))]),
     dict(id='lume', n='LUME', pc='#2f45ff', pf='#ffffff', k='compass', case=True, th=['memory', 'care'], sk=['swift', 'ar'],
          tag='Swift Student Challenge', line='An AR journal where your memories stand around you, each in the direction it happened.',
          what='Light Unveils Memory Environment: an AR journal. Each memory you save, with a photo, a story and a GPS pin, becomes a 3D museum stand placed around you in the room.',
@@ -45,7 +59,7 @@ PROJECTS = [
          what='A free, privacy-first mental wellness iOS app for Indian students: mood check-ins, an on-device AI journal, a moderated anonymous feed and Breathe Together.',
          why='Students need somewhere private to check in with themselves. The journal AI runs on the phone, so nothing personal leaves it.',
          stack='SwiftUI · WidgetKit · MultipeerConnectivity · FastAPI', links=[('Code', GH('the-room'))]),
-    dict(id='credit', n='IntelliCredit AI', pc='#111214', pf='#ebecee', k='memo', th=['money', 'agents'], sk=['python', 'agents', 'web'], tag='Hackathon project',
+    dict(id='credit', n='IntelliCredit AI', pc='#4a4d55', pf='#ebecee', k='memo', th=['money', 'agents'], sk=['python', 'agents', 'web'], tag='Hackathon project',
          what='Turns financial documents (PDF, XLSX, DOCX) into credit appraisal memos, using a 4-layer risk engine, research agents and XGBoost.',
          stack='Python · XGBoost · research agents · Next.js · Docker', links=[('Code', GH('intelli-credit-ai-1.0'))]),
     dict(id='review', n='Code Review OpenEnv', pc='#7a4dff', pf='#ffffff', k='diff', th=['agents', 'learning'], sk=['python', 'agents'], tag='Hackathon project',
@@ -75,6 +89,15 @@ PROJECTS = [
     dict(id='hub', n='Hub bot', pc='#13a86b', pf='#ffffff', k='chat', th=['campus'], sk=['web'], tag='Prototype',
          what='A WhatsApp bot that lets students browse every Tinkering Hub club through interactive menus.',
          stack='Node.js · Express · WhatsApp Cloud API', links=[('Code', GH('whatsapp-hub-bot'))]),
+    dict(id='preview', n='iOS Preview Without a Mac', pc='#2f45ff', pf='#ffffff', k='phones', th=['oss', 'learning'], sk=['swift', 'web'], tag='Open-source template',
+         what='Build a SwiftUI app and see it running on an iPhone and an iPad without owning a Mac. A free GitHub Mac builds it and sends back simulator screenshots in light and dark mode, plus a short video.',
+         stack='GitHub Actions · Xcode simulators · SwiftUI', links=[('Code', GH('ios-preview-without-mac'))]),
+    dict(id='swifters', n='Swifters', pc='#ff3d17', pf='#ffffff', k='geo', th=['campus'], sk=['python', 'web', 'ondevice'], tag='Swift Coding Club · live',
+         what='The Swift Coding Club attendance system: a kiosk and admin site, a Flask API, a location gate around each event, face verification and attendance export to Excel.',
+         stack='Flask · SQLite · DeepFace · Vercel · Cloudflare Tunnel', links=[('Live site', 'https://swifters.vercel.app'), ('Code', GH('swifters'))]),
+    dict(id='swiftattend', n='SwiftAttend', pc='#d4d6da', pf='#111214', k='face', th=['campus'], sk=['web', 'ondevice'], tag='Prototype',
+         what='A lab attendance kiosk that recognises faces in the browser with face-api.js and keeps students and attendance logs in Supabase.',
+         stack='face-api.js · Supabase · JavaScript', links=[('Code', GH('attendance'))]),
     dict(id='research', n='AI research log', pc='#ebecee', pf='#111214', k='loss', th=['learning'], sk=['python'], tag='In progress',
          what='A public log of my path into AI research: setup, learning, experiments and notes, one phase at a time.',
          stack='Python · PyTorch on Intel Arc (XPU)', links=[('Log', GH('ai-research-journey'))]),
@@ -189,6 +212,35 @@ def poster_svg(p, w=400, h=500):
             x = 30 if left else w - 30 - ww
             s.append(f'<rect x="{x:.0f}" y="{y}" width="{ww:.0f}" height="38" rx="19" fill="{f}" fill-opacity="{.95 if left else .3}"/>')
             y += 54
+    elif k == 'checks':
+        rows = ['nop      0.0', 'oracle   1.0  1.0  1.0', 'mutants  61 / 62', 'click    2,434 green', 'tamper   7 / 7 blocked']
+        for i in range(5):
+            y = 70 + i * 62
+            s.append(f'<rect x="34" y="{y}" width="30" height="30" fill="none" stroke="{f}" stroke-width="2"/>')
+            s.append(f'<path d="M40 {y + 15} l7 8 l13 -16" fill="none" stroke="#13d17c" stroke-width="3.5"><animate attributeName="stroke-dasharray" values="0 40;40 0" dur="{.6 + i * .2:.1f}s" fill="freeze"/></path>')
+            s.append(f'<text x="80" y="{y + 21}" fill="{f}" font-family="IBM Plex Mono, monospace" font-size="15">{rows[i]}</text>')
+        s.append(f'<text x="34" y="{h - 60}" fill="#13d17c" font-family="IBM Plex Mono, monospace" font-size="13">5 / 5 TASKS PASS</text>')
+    elif k == 'notch':
+        s.append(f'<rect x="20" y="40" width="{w - 40}" height="{h - 120}" rx="18" fill="none" stroke="{f}" stroke-width="3"/>')
+        s.append(f'<rect x="{w / 2 - 70}" y="40" width="140" height="30" rx="14" fill="{f}"/>')
+        s.append(f'<rect x="{w / 2 - 70}" y="40" width="140" height="30" rx="14" fill="{f}"><animate attributeName="width" values="140;250;250;140" keyTimes="0;.2;.8;1" dur="6s" repeatCount="indefinite"/><animate attributeName="x" values="{w / 2 - 70};{w / 2 - 125};{w / 2 - 125};{w / 2 - 70}" keyTimes="0;.2;.8;1" dur="6s" repeatCount="indefinite"/></rect>')
+        for i, (t, op) in enumerate([('you draw yourself in', .35), ('and the notch sings it back', 1), ('one line at a time', .35)]):
+            s.append(f'<text x="{w / 2}" y="{170 + i * 42}" text-anchor="middle" fill="{f}" fill-opacity="{op}" font-family="Archivo, Arial, sans-serif" font-weight="{700 if op == 1 else 500}" font-size="{22 if op == 1 else 17}">{t}</text>')
+        for i in range(24):
+            bh = 8 + abs(math.sin(i * .9)) * 34
+            s.append(f'<rect x="{60 + i * 12}" y="{330 - bh}" width="6" height="{bh:.0f}" fill="{f}"><animate attributeName="height" values="{bh:.0f};{bh * .4:.0f};{bh:.0f}" dur="{.8 + (i % 5) * .15:.2f}s" repeatCount="indefinite"/><animate attributeName="y" values="{330 - bh:.0f};{330 - bh * .4:.0f};{330 - bh:.0f}" dur="{.8 + (i % 5) * .15:.2f}s" repeatCount="indefinite"/></rect>')
+    elif k == 'phones':
+        s.append(f'<rect x="40" y="70" width="140" height="290" rx="24" fill="none" stroke="{f}" stroke-width="3"/><rect x="88" y="82" width="44" height="12" rx="6" fill="{f}"/>')
+        s.append(f'<rect x="200" y="110" width="170" height="240" rx="16" fill="none" stroke="{f}" stroke-width="3"/>')
+        for i in range(5):
+            s.append(f'<rect x="58" y="{120 + i * 34}" width="{104 - (i % 2) * 30}" height="14" fill="{f}" fill-opacity=".5"/><rect x="216" y="{132 + i * 34}" width="{138 - (i % 3) * 30}" height="14" fill="{f}" fill-opacity=".5"/>')
+        s.append(f'<text x="40" y="{h - 70}" fill="{f}" font-family="IBM Plex Mono, monospace" font-size="13">NO MAC · NO IPHONE · JUST PUSH</text>')
+    elif k == 'geo':
+        cx, cy = w / 2, h * .42
+        for r in range(30, 230, 32): s.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{f}" stroke-opacity="{.15 + (r == 158) * .7:.2f}" stroke-width="{3 if r == 158 else 1}" {"stroke-dasharray=\"8 6\"" if r == 158 else ""}/>')
+        s.append(f'<path d="M{cx} {cy - 40} c-22 0 -36 16 -36 34 c0 26 36 58 36 58 s36 -32 36 -58 c0 -18 -14 -34 -36 -34 z" fill="{f}"/><circle cx="{cx}" cy="{cy - 6}" r="12" fill="{b}"/>')
+        for x, y in [(120, 120), (300, 150), (90, 300), (310, 290), (230, 330)]:
+            s.append(f'<circle cx="{x}" cy="{y}" r="6" fill="{f}"/>')
     elif k == 'loss':
         d = 'M 30 70 ' + ' '.join(f'L {x} {70 + 300 * (1 - math.exp(-(x - 30) / 80)) + R.uniform(-8, 8) * math.exp(-(x - 30) / 160):.0f}' for x in range(36, w - 20, 6))
         s.append(f'<path d="{d}" fill="none" stroke="{f}" stroke-width="2.5"/>')
@@ -200,7 +252,9 @@ def poster_svg(p, w=400, h=500):
 
 def poster(p, label=True, cls=''):
     lab = f'<span class="pl"><span>{E(p["n"])}</span><span>{PROJECTS.index(p) + 1:02d}</span></span>' if label else ''
-    return f'<div class="poster {cls}" style="--pc:{p["pc"]};--pf:{p["pf"]}">{poster_svg(p, *((400, 250) if "wide" in cls else (400, 500)))}{lab}</div>'
+    svg = poster_svg(p)
+    if 'wide' in cls: svg = svg.replace('preserveAspectRatio="xMidYMid slice"', 'preserveAspectRatio="xMidYMid meet"')   # whole poster, centred on its colour
+    return f'<div class="poster {cls}" style="--pc:{p["pc"]};--pf:{p["pf"]}">{svg}{lab}</div>'
 
 # ------------------------------------------------------------------ shell
 FAV = ("data:image/svg+xml," + "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23111214'/%3E"
@@ -256,8 +310,8 @@ def footer(pre):
   <div class="ask"><span class="label">Got something worth building?</span><span class="label">Open to internships, research and hackathon teams</span></div>
   <a class="big-link" href="{pre}contact.html" data-cursor="Say hi" style="grid-column:1/-1">Let's talk<span class="red">→</span></a>
   <div class="cols mono">
-    <div><span class="label">Elsewhere</span><a href="mailto:{EMAIL}" style="text-transform:none">{EMAIL}</a><a href="https://in.linkedin.com/in/mnvdev" target="_blank" rel="noopener">LinkedIn ↗</a><a href="https://github.com/manav-Mnv" target="_blank" rel="noopener">GitHub ↗</a></div>
-    <div><span class="label">Explore</span><a href="{pre}work/index.html">All work</a><a href="{pre}about.html">About</a><a href="{pre}model/index.html">mnv.model, the lab</a></div>
+    <div><span class="label">Elsewhere</span><a href="mailto:{EMAIL}">Email ↗</a><a href="https://in.linkedin.com/in/mnvdev" target="_blank" rel="noopener">LinkedIn ↗</a><a href="https://github.com/manav-Mnv" target="_blank" rel="noopener">GitHub ↗</a></div>
+    <div><span class="label">Explore</span><a href="{pre}work/index.html">All work</a><a href="{pre}about.html">About</a><a href="{pre}model/index.html">MANAV-1, the lab</a></div>
     <div><span class="label">Based in</span><span>Vadodara, India</span><span>22.31° N, 73.18° E</span></div>
     <div><span class="label">Local time</span><span><span class="num" data-clock>--:--</span> IST</span><span>© 2026 Manav Sinh</span></div>
   </div>
@@ -298,7 +352,7 @@ def home():
 </section>
 
 <section class="sec wrap" id="work">
-  <div class="sec-head grid"><h2 class="t h2 split">Selected work</h2><div class="m mono"><span class="label">04 case studies of 15 projects</span><br><a href="work/index.html">See the full index <span class="arr">↗</span></a></div></div>
+  <div class="sec-head grid"><h2 class="t h2 split">Selected work</h2><div class="m mono"><span class="label">{len(CASES):02d} case studies of {len(PROJECTS)} projects</span><br><a href="work/index.html">See the full index <span class="arr">↗</span></a></div></div>
   <div class="list" data-follow>{rows}</div>
   <div class="follow" aria-hidden="true"><div class="stack"></div></div>
 </section>
@@ -394,13 +448,14 @@ def case(p, nxt):
 # ------------------------------------------------------------------ about
 def about():
     pre = ''
-    tagg = lambda pid: f'<span class="tag nosplit">{poster_svg(BY[pid], 160, 100)}</span>'
+    tagg = lambda pid: f'<a class="ref nosplit" href="work/{pid}.html" style="--pc:{BY[pid]["pc"]};--pf:{BY[pid]["pf"]}">{E(BY[pid]["n"])} ↗</a>'
     path = [
         ('Now', 'Parul University', 'B.Tech CSE on the AI/ML track, in Vadodara.'),
         ('Club', 'Swift Coding Club', 'Helping run it and its Apple Lab, and taking the club to meetups like Swift Mumbai at Paytm.'),
         ('WWDC26', 'Swift Student Challenge', 'Fragments, a story you draw yourself into, built with SwiftUI and PencilKit.'),
         ('2026', 'Graph Hacks', 'Hound, AML agents on FalkorDB, with Team Musketeer.'),
         ('2026', 'IndeHub Hackathon', 'The Room, a privacy-first wellness app for students.'),
+        ('2026', 'Innodata AI Hackathon', 'Hallmark, a solo entry: a factory for coding tasks that agents cannot cheat.'),
         ('Community', 'GDG Baroda', 'Monthly meetups and SwiftDidLoad sessions.'),
         ('Next', 'GSoC + research', 'Preparing for Google Summer of Code and logging my path into AI research.'),
     ]
@@ -411,7 +466,7 @@ def about():
 <section class="about-hero wrap" data-intro>
   <div class="grid">
     <span class="label fade" style="grid-column:1/-1;margin-bottom:28px">About · Manav Sinh</span>
-    <p class="big split">I'm Manav {tagg("hound")} an AI/ML student who builds agents that explain themselves {tagg("lume")} and Swift apps that feel personal.</p>
+    <p class="big split">I'm Manav, an AI/ML student who builds agents that explain themselves {tagg("hound")} and Swift apps that feel personal {tagg("lume")}</p>
   </div>
 </section>
 <section class="about-cols wrap"><div class="grid">
@@ -444,8 +499,8 @@ def about():
 # ------------------------------------------------------------------ contact
 def contact():
     pre = ''
-    ways = [('Email', EMAIL, 'mailto:' + EMAIL), ('LinkedIn', 'Message me', 'https://in.linkedin.com/in/mnvdev'), ('GitHub', '38 public repos', 'https://github.com/manav-Mnv'),
-            ('The lab', 'mnv.model', 'model/index.html')]
+    ways = [('Write to me', 'Email', 'mailto:' + EMAIL), ('LinkedIn', 'Message me', 'https://in.linkedin.com/in/mnvdev'), ('GitHub', 'See the code', 'https://github.com/manav-Mnv'),
+            ('The lab', 'MANAV-1', 'model/index.html')]
     rows = ''.join(f'''<a class="way fade{' mail' if u.startswith('mailto') else ''}" style="--d:{i * .07:.2f}s" href="{u}"{' target="_blank" rel="noopener"' if u.startswith('http') else ''} data-cursor="Go">
   <span class="k mono">{E(k)}</span><b>{E(v)}</b><span class="a arr">↗</span></a>''' for i, (k, v, u) in enumerate(ways))
     body = f'''
@@ -477,27 +532,29 @@ def lab():
     import json
     pre = '../'
     pts = embed3d()
-    data = {p['id']: dict(n=p['n'], tag=p['tag'], what=p['what'], pc=p['pc'],
+    data = {p['id']: dict(n=p['n'], tag=p['tag'], what=p['what'], pc=p['pc'], pf=p['pf'],
                           href=(f'{pre}work/{p["id"]}.html' if p.get('case') else p['links'][0][1]), case=bool(p.get('case')), xyz=pts[i])
             for i, p in enumerate(PROJECTS)}
     card = [
-        ('Model', 'mnv.model · v7'), ('Architecture', '1 human · 8 skills → 6 themes → 15 projects'),
-        ('Training data', 'B.Tech CSE (AI/ML) at Parul University, the Swift Coding Club, hackathons, 38 public GitHub repos'),
-        ('Evaluated at', 'Graph Hacks 2026 (Hound) · WWDC26 Swift Student Challenge (Fragments) · IndeHub Hackathon 2026 (The Room)'),
+        ('Model', 'MANAV-1 · v7'), ('Architecture', f'1 human · {len(SKILLS)} skills → {len(THEMES)} themes → {len(PROJECTS)} projects'),
+        ('Training data', 'B.Tech CSE (AI/ML) at Parul University, the Swift Coding Club, hackathons, every public GitHub repo'),
+        ('Evaluated at', 'Graph Hacks 2026 (Hound) · WWDC26 Swift Student Challenge (Fragments) · IndeHub Hackathon 2026 (The Room) · Innodata AI Hackathon 2026 (Hallmark)'),
         ('Intended use', 'Internships, research collaborations, hackathon teams'),
         ('Strengths', 'Agents that explain themselves, graph queries, SwiftUI, shipping under a deadline'),
         ('Known biases', 'Overfits on Swift. Prefers projects with memory in them.'),
         ('Context window', 'Vadodara, India · IST (UTC+05:30)'),
-        ('Contact', EMAIL),
+        ('Contact', '__CONTACT__'),
     ]
     card_rows = ''.join(f'<div class="mc-row fade"><span class="label">{E(k)}</span><span>{E(v)}</span></div>' for k, v in card)
+    card_rows = card_rows.replace('__CONTACT__', f'<a class="ul" href="mailto:{EMAIL}">Email</a> · <a class="ul" href="https://in.linkedin.com/in/mnvdev" target="_blank" rel="noopener">LinkedIn</a> · <a class="ul" href="https://github.com/manav-Mnv" target="_blank" rel="noopener">GitHub</a>')
     body = f'''
 <section class="lab-hero wrap" data-intro>
   <div class="grid">
-    <span class="label fade" style="grid-column:1/-1">(Lab) mnv.model · v7</span>
-    <h1 class="lh split">A small language model, trained on Manav</h1>
+    <span class="label fade" style="grid-column:1/-1">(Lab) Model release · v7</span>
+    <h1 class="name lab-name" aria-label="MANAV-1"><span class="row r1">MANAV-1</span></h1>
+    <p class="lh-sub split">A small language model, trained on one person.</p>
     <div class="spec mono fade" style="--d:.3s">
-      <div><span class="label">Parameters</span><span class="num">15 projects · 8 skills · 6 themes</span></div>
+      <div><span class="label">Parameters</span><span class="num">{len(PROJECTS)} projects · {len(SKILLS)} skills · {len(THEMES)} themes</span></div>
       <div><span class="label">Objective</span><span>Predict what Manav builds next</span></div>
       <div><span class="label">Hardware</span><span>One laptop, lots of chai</span></div>
     </div>
@@ -529,11 +586,12 @@ def lab():
 </section>
 
 <section class="lab-sec wrap" id="space">
-  <div class="lab-head grid"><span class="label">(03) Embedding space</span><p class="lab-note">Each project is embedded by its themes and skills, then reduced to three dimensions. Close points share more. Drag to rotate, hover to inspect, click to open.</p></div>
+  <div class="lab-head grid"><span class="label">(03) Embedding space</span><p class="lab-note">Each project is embedded by its themes and skills, then reduced to three dimensions. Projects that share more sit closer. Drag the space to rotate it, hover a project to see its nearest neighbours, click to open it.</p></div>
   <div class="space">
-    <canvas id="cloud" aria-label="A rotating 3D point cloud of Manav's 15 projects"></canvas>
+    <svg id="links" aria-hidden="true"></svg>
+    <div class="cards" id="cards">{"".join(f'<a class="pcard" data-id="{p["id"]}" href="{data[p["id"]]["href"]}"{"" if p.get("case") else " target=_blank rel=noopener"} data-cursor="Open">{poster(p, label=False)}<span class="pn">{E(p["n"])}</span></a>' for p in PROJECTS)}</div>
     <div class="space-card mono" id="sCard" hidden><b></b><span class="t"></span><p></p><span class="nn"></span></div>
-    <span class="space-hint mono label">Drag to rotate · PC1 / PC2 / PC3</span>
+    <span class="space-hint mono label">Drag to rotate · each card is a project</span>
   </div>
 </section>
 
@@ -570,7 +628,7 @@ def lab():
   </div>
 </section>
 {footer(pre)}'''
-    write('model/index.html', shell('mnv.model · Lab', 'A small language model trained on Manav: predict what he builds, explore his projects in embedding space, and read the model card.', body, pre, 'p-lab'))
+    write('model/index.html', shell('MANAV-1 · Lab', 'MANAV-1, a small language model trained on Manav: predict what he builds, explore his projects in embedding space, and read the model card.', body, pre, 'p-lab'))
 
 if __name__ == '__main__':
     home(); work_index(); about(); contact(); lab()
