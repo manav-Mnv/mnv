@@ -89,7 +89,7 @@ async function coreAnswer(text) {
 }
 async function fullAnswer(text) {
   const hits = brain.core.search(text, 3); showMem(hits); ntNote.textContent = 'real probabilities';
-  const p = bubble('bot', '<span class="caret"></span>'); let raw = '', html = '';
+  const p = bubble('bot', '<span class="think mono">thinking…</span><span class="caret"></span>'); let raw = '', html = '';
   try {
     await brain.llm.generate(brain.messages(text), (tok, pv, alts) => {
       raw += tok; const v = pv == null ? .5 : pv; ps.push(v);
@@ -119,7 +119,7 @@ async function switchOn(then) {
   if (brain.llm.state === 'ready') { setFull(true); if (then) ask(then); return; }
   brainBtn.disabled = true; brainBar.hidden = false; brainSt.textContent = 'Starting…';
   try {
-    await brain.llm.load((l, t) => { $('i', brainBar).style.width = (100 * l / t).toFixed(1) + '%'; brainSt.textContent = `Downloading ${(l / 1e6).toFixed(0)} of ${(t / 1e6).toFixed(0)} MB`; });
+    await brain.llm.load((l, t) => { $('i', brainBar).style.width = (100 * l / t).toFixed(1) + '%'; brainSt.textContent = l >= t ? 'Downloaded. Starting the model on your device (first time takes a minute)…' : `Downloading ${(l / 1e6).toFixed(0)} of ${(t / 1e6).toFixed(0)} MB`; });
     brainSt.textContent = 'Ready. Answers now come from the language model.'; brainBar.hidden = true; setFull(true);
     if (then) ask(then);
   } catch (e) {

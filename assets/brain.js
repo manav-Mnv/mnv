@@ -251,7 +251,7 @@ const LLM = {
       token_callback_function: t => { const id = Number(t[0]); const text = tok.decode([id], { skip_special_tokens: true });
         const alts = (last || []).map(a => ({ t: tok.decode([a.id], { skip_special_tokens: true }), p: a.p }));
         const p = (last || []).find(a => a.id === id); onToken(text, p ? p.p : null, alts); } });
-    await this.model.generate({ ...inputs, max_new_tokens: 260, do_sample: false, repetition_penalty: 1.12, streamer, logits_processor: lp, stopping_criteria: this.halt });
+    await this.model.generate({ ...inputs, max_new_tokens: 200, do_sample: false, streamer, logits_processor: lp, stopping_criteria: this.halt });
   },
 };
 
@@ -262,12 +262,10 @@ function create({ kb, pre = '' }) {
     core, llm: LLM, kb,
     // grounded prompt for the full brain: the facts it retrieved plus the basics
     messages(q) {
-      const hits = core.search(q, 5).map(h => h.c), base = ['bio', 'contact', 'now'].map(core.chunkOf);
+      const hits = core.search(q, 3).filter(h => h.s > 1.5).map(h => h.c), base = ['bio', 'contact'].map(core.chunkOf);
       const facts = [...new Set([...hits, ...base])].map(c => '- ' + c.text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')).join('\n');
-      const sys = `You are MANAV-1, a small, friendly assistant on the portfolio website of Manav Sinh (mnv), an AI/ML student in Vadodara, India. `
-        + `Answer the user's message directly and concisely, in at most 4 sentences. Speak about Manav in the third person. `
-        + `For anything about Manav, use ONLY the facts below; if they don't cover it, say you don't know. For general questions (coding, AI, maths, anything else), answer normally from your own knowledge. `
-        + `If the user writes in Hinglish, reply in Hinglish.\n\nFacts about Manav:\n${facts}`;
+      const sys = `You are MANAV-1, a helpful assistant on Manav Sinh's portfolio website. Answer any question directly in 1 to 3 short sentences. `
+        + `General questions: answer from your own knowledge. Questions about Manav: use only these facts, and say you don't know if they don't cover it.\n${facts}`;
       return [{ role: 'system', content: sys }, ...history.slice(-4), { role: 'user', content: q }];
     },
     remember(q, a) { history.push({ role: 'user', content: q }, { role: 'assistant', content: a }); while (history.length > 8) history.shift(); },

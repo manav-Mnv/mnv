@@ -540,3 +540,4 @@ html.js .sk:not(.in) .bar i { width: 0; }
   .ask { padding: 10px 16px 14px; }
   .nt { min-height: 0; }
 }
+.msg .think { color: var(--mute); font-size: 11px; margin-right: 6px; }
